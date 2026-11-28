@@ -1,0 +1,144 @@
+@using System.Text.Json
+@model DashboardViewModel
+@{
+    ViewData["Title"] = "Dashboard";
+    var ratio = Model.TotalExams == 0 ? 0 : (int)Math.Round(Model.PublishedExams * 100.0 / Model.TotalExams);
+    string DiffClass(string d) => d switch { "Kolay" => "success", "Orta" => "warning", "Zor" => "danger", _ => "secondary" };
+}
+
+<div class="page-head">
+    <div>
+        <h2>Genel Bakış</h2>
+        <p>Sistemin anlık durumu ve son hareketler.</p>
+    </div>
+    <a asp-controller="Exam" asp-action="Create" class="btn btn-primary"><i class="fa-solid fa-plus me-2"></i>Yeni Sınav</a>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-12 col-md-6 col-xl-3">
+        <div class="sp-card kpi indigo">
+            <div class="kpi-icon"><i class="fa-solid fa-file-circle-check"></i></div>
+            <div><div class="kpi-label">Toplam Sınav</div><div class="kpi-value">@Model.TotalExams</div><div class="kpi-foot">@Model.DraftExams taslak sınav</div></div>
+        </div>
+    </div>
+    <div class="col-12 col-md-6 col-xl-3">
+        <div class="sp-card kpi emerald">
+            <div class="kpi-icon"><i class="fa-solid fa-circle-question"></i></div>
+            <div><div class="kpi-label">Toplam Soru</div><div class="kpi-value">@Model.TotalQuestions</div><div class="kpi-foot">Soru bankasında</div></div>
+        </div>
+    </div>
+    <div class="col-12 col-md-6 col-xl-3">
+        <div class="sp-card kpi amber">
+            <div class="kpi-icon"><i class="fa-solid fa-layer-group"></i></div>
+            <div><div class="kpi-label">Aktif Kategori</div><div class="kpi-value">@Model.TotalCategories</div><div class="kpi-foot">@Model.TotalUsers aktif kullanıcı</div></div>
+        </div>
+    </div>
+    <div class="col-12 col-md-6 col-xl-3">
+        <div class="sp-card kpi rose">
+            <div class="kpi-icon"><i class="fa-solid fa-rocket"></i></div>
+            <div class="flex-grow-1">
+                <div class="kpi-label">Yayındaki Sınav Oranı</div>
+                <div class="kpi-value">%@ratio</div>
+                <div class="progress-thin mt-1"><div class="progress-bar bg-danger rounded-pill" style="width:@(ratio)%;height:8px"></div></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-3">
+    <div class="col-lg-5">
+        <div class="sp-card h-100">
+            <div class="sp-card-head">
+                <h5>Kategori Bazlı Soru Dağılımı</h5>
+                <div class="btn-group btn-group-sm" role="group">
+                    <button type="button" class="btn btn-soft active" data-chart="doughnut">Halka</button>
+                    <button type="button" class="btn btn-soft" data-chart="bar">Çubuk</button>
+                </div>
+            </div>
+            <div class="sp-card-body">
+                @if (Model.TotalQuestions == 0)
+                {
+                    <div class="empty-state"><i class="fa-solid fa-chart-pie"></i>Henüz soru eklenmemiş.</div>
+                }
+                else
+                {
+                    <div class="chart-box"><canvas id="catChart"></canvas></div>
+                }
+                <div class="d-flex gap-2 mt-3 flex-wrap">
+                    <span class="badge-soft badge-soft-success">Kolay: @Model.EasyExams</span>
+                    <span class="badge-soft badge-soft-warning">Orta: @Model.MediumExams</span>
+                    <span class="badge-soft badge-soft-danger">Zor: @Model.HardExams</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-7">
+        <div class="sp-card h-100">
+            <div class="sp-card-head">
+                <h5>Son Eklenen Sınavlar</h5>
+                <a asp-controller="Exam" asp-action="Index" class="btn btn-soft btn-sm">Tümünü Gör <i class="fa-solid fa-arrow-right ms-1"></i></a>
+            </div>
+            <div class="table-responsive">
+                <table class="table sp-table">
+                    <thead><tr><th>Sınav</th><th>Kategori</th><th>Zorluk</th><th>Soru</th><th>Durum</th></tr></thead>
+                    <tbody>
+                        @foreach (var e in Model.RecentExams)
+                        {
+                            <tr>
+                                <td><div class="cell-title">@e.Title</div><div class="cell-sub">@e.Created.ToString("dd.MM.yyyy HH:mm")</div></td>
+                                <td><span class="badge-soft" style="background:@(e.CategoryColor)22;color:@e.CategoryColor">@e.CategoryName</span></td>
+                                <td><span class="badge-soft badge-soft-@DiffClass(e.Difficulty)">@e.Difficulty</span></td>
+                                <td><b>@e.QuestionCount</b></td>
+                                <td>
+                                    @if (e.IsPublished) { <span class="badge-soft badge-soft-success"><i class="fa-solid fa-circle-check"></i> Yayında</span> }
+                                    else { <span class="badge-soft badge-soft-secondary"><i class="fa-solid fa-pen"></i> Taslak</span> }
+                                </td>
+                            </tr>
+                        }
+                        @if (!Model.RecentExams.Any())
+                        {
+                            <tr><td colspan="5"><div class="empty-state"><i class="fa-regular fa-folder-open"></i>Henüz sınav yok.</div></td></tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        (function () {
+            var labels = @Html.Raw(JsonSerializer.Serialize(Model.CategoryStats.Select(x => x.Name)));
+            var values = @Html.Raw(JsonSerializer.Serialize(Model.CategoryStats.Select(x => x.QuestionCount)));
+            var colors = @Html.Raw(JsonSerializer.Serialize(Model.CategoryStats.Select(x => x.ColorCode)));
+            var canvas = document.getElementById('catChart');
+            if (!canvas) return;
+            var chart;
+
+            function draw(type) {
+                if (chart) chart.destroy();
+                chart = new Chart(canvas, {
+                    type: type,
+                    data: { labels: labels, datasets: [{ label: 'Soru Sayısı', data: values, backgroundColor: colors, borderWidth: 0, borderRadius: type === 'bar' ? 8 : 0 }] },
+                    options: {
+                        responsive: true, maintainAspectRatio: false,
+                        cutout: type === 'doughnut' ? '68%' : undefined,
+                        plugins: { legend: { display: type === 'doughnut', position: 'bottom', labels: { usePointStyle: true, padding: 16 } } },
+                        scales: type === 'bar' ? { y: { beginAtZero: true, ticks: { precision: 0 } }, x: { grid: { display: false } } } : {}
+                    }
+                });
+            }
+            draw('doughnut');
+
+            document.querySelectorAll('[data-chart]').forEach(function (b) {
+                b.addEventListener('click', function () {
+                    document.querySelectorAll('[data-chart]').forEach(function (x) { x.classList.remove('active'); });
+                    b.classList.add('active');
+                    draw(b.getAttribute('data-chart'));
+                });
+            });
+        })();
+    </script>
+}

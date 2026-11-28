@@ -1,0 +1,32 @@
+@model List<QuestionModel>
+
+@foreach (var q in Model)
+{
+    <tr id="row-@q.Id">
+        <td class="text-muted">#@q.Id</td>
+        <td>
+            <div class="d-flex align-items-center gap-3">
+                @if (!string.IsNullOrEmpty(q.ImageUrl))
+                {
+                    <img src="@q.ImageUrl" class="q-thumb" alt="" />
+                }
+                <div class="cell-title" style="max-width:420px;white-space:normal">@(q.Text.Length > 110 ? q.Text.Substring(0, 110) + "…" : q.Text)</div>
+            </div>
+        </td>
+        <td><a asp-action="Index" asp-route-examId="@q.ExamId" class="badge-soft badge-soft-primary">@q.ExamTitle</a></td>
+        <td><span class="badge-soft badge-soft-success"><i class="fa-solid fa-check"></i> @q.CorrectOption</span></td>
+        <td><b>@q.Points</b></td>
+        <td class="text-end text-nowrap">
+            <button type="button" class="btn btn-soft btn-icon js-preview" data-id="@q.Id" title="Önizle"><i class="fa-solid fa-eye"></i></button>
+            <a asp-action="Edit" asp-route-id="@q.Id" class="btn btn-soft btn-icon" title="Düzenle"><i class="fa-solid fa-pen"></i></a>
+            <button type="button" class="btn btn-soft btn-icon text-danger js-delete" title="Sil"
+                    data-id="@q.Id" data-name="Soru #@q.Id" data-url="@Url.Action("Delete")">
+                <i class="fa-solid fa-trash"></i>
+            </button>
+        </td>
+    </tr>
+}
+@if (!Model.Any())
+{
+    <tr class="empty-row"><td colspan="6"><div class="empty-state"><i class="fa-solid fa-magnifying-glass"></i>Aramanıza uygun soru bulunamadı.</div></td></tr>
+}

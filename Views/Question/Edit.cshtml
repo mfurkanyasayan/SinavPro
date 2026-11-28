@@ -1,0 +1,7 @@
+@model QuestionModel
+@{
+    ViewData["Title"] = "Soru Düzenle";
+}
+<div class="page-head"><div><h2>Soru Düzenle</h2><p>Soru #@Model.Id · @Model.ExamTitle</p></div></div>
+<partial name="_Form" model="Model" />
+@section Scripts { <script src="~/js/question-form.js" asp-append-version="true"></script> }

@@ -1,0 +1,7 @@
+@model CategoryModel
+@{
+    ViewData["Title"] = "Kategori Düzenle";
+}
+<div class="page-head"><div><h2>Kategori Düzenle</h2><p>@Model.Name kategorisini güncelleyin.</p></div></div>
+<partial name="_Form" model="Model" />
+@section Scripts { <script src="~/js/category-form.js" asp-append-version="true"></script> }

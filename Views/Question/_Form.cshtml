@@ -1,0 +1,86 @@
+@model QuestionModel
+@{
+    bool isEdit = Model.Id > 0;
+    var exams = (List<Exam>)ViewBag.ExamList;
+    var opts = new[] { "A", "B", "C", "D" };
+}
+
+<form method="post" asp-action="@(isEdit ? "Edit" : "Create")" enctype="multipart/form-data" id="qForm">
+    <input type="hidden" asp-for="Id" />
+    <input type="hidden" asp-for="ImageUrl" />
+    <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+
+    <div class="row g-4">
+        <div class="col-lg-5">
+            <div class="sp-card"><div class="sp-card-body">
+                <div class="mb-3">
+                    <label asp-for="ExamId" class="form-label"></label>
+                    <select asp-for="ExamId" class="form-select">
+                        <option value="0">Sınav seçiniz...</option>
+                        @foreach (var e in exams)
+                        {
+                            <option value="@e.Id">@e.Title</option>
+                        }
+                    </select>
+                    <span asp-validation-for="ExamId" class="text-danger small"></span>
+                </div>
+                <div class="mb-3">
+                    <label asp-for="Text" class="form-label"></label>
+                    <textarea asp-for="Text" class="form-control" rows="5" placeholder="Soru metnini yazın..."></textarea>
+                    <span asp-validation-for="Text" class="text-danger small"></span>
+                </div>
+                <div class="mb-3">
+                    <label asp-for="Points" class="form-label"></label>
+                    <input asp-for="Points" type="number" class="form-control" min="1" max="100" />
+                    <span asp-validation-for="Points" class="text-danger small"></span>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Soru Görseli <span class="text-muted fw-normal">(opsiyonel · en fazla 2 MB)</span></label>
+                    @if (!string.IsNullOrEmpty(Model.ImageUrl))
+                    {
+                        <div class="mb-2">
+                            <img src="@Model.ImageUrl" class="q-img-preview img-fluid" alt="Mevcut görsel" />
+                            <div class="form-check mt-2">
+                                <input type="checkbox" class="form-check-input" name="RemoveImage" id="RemoveImage" value="true" />
+                                <label class="form-check-label small" for="RemoveImage">Mevcut görseli kaldır</label>
+                            </div>
+                        </div>
+                    }
+                    <input type="file" asp-for="ImageFile" class="form-control" accept=".jpg,.jpeg,.png,.gif,.webp" />
+                    <span asp-validation-for="ImageFile" class="text-danger small"></span>
+                    <div id="newImgWrap" class="mt-2 d-none"><img id="newImg" class="q-img-preview img-fluid" alt="Yeni görsel" /></div>
+                </div>
+            </div></div>
+        </div>
+
+        <div class="col-lg-7">
+            <div class="sp-card"><div class="sp-card-body">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h6 class="fw-bold m-0">Şıklar</h6>
+                    <span class="small text-muted"><i class="fa-solid fa-hand-pointer me-1"></i>Doğru cevabı yuvarlak butona tıklayarak seçin</span>
+                </div>
+
+                @foreach (var o in opts)
+                {
+                    var fieldName = "Option" + o;
+                    var val = o == "A" ? Model.OptionA : o == "B" ? Model.OptionB : o == "C" ? Model.OptionC : Model.OptionD;
+                    <div class="mb-3">
+                        <div class="opt-card" data-opt="@o">
+                            <div class="letter" role="button">@o</div>
+                            <input type="text" id="@fieldName" name="@fieldName" value="@val" class="form-control" placeholder="@o şıkkını yazın..." />
+                            <input type="radio" name="CorrectOption" id="co-@o" value="@o" class="d-none" @(Model.CorrectOption == o ? "checked" : "") />
+                            <button type="button" class="pick" title="Doğru cevap bu"><i class="fa-solid fa-check"></i></button>
+                        </div>
+                        <span class="text-danger small">@Html.ValidationMessage(fieldName)</span>
+                    </div>
+                }
+                <span asp-validation-for="CorrectOption" class="text-danger small"></span>
+
+                <div class="d-flex gap-2 mt-3">
+                    <button type="submit" class="btn btn-primary px-4"><i class="fa-solid fa-floppy-disk me-2"></i>@(isEdit ? "Güncelle" : "Kaydet")</button>
+                    <a asp-action="Index" asp-route-examId="@(Model.ExamId > 0 ? Model.ExamId : (int?)null)" class="btn btn-soft px-4">Vazgeç</a>
+                </div>
+            </div></div>
+        </div>
+    </div>
+</form>

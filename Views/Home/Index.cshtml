@@ -1,0 +1,89 @@
+@model List<ExamModel>
+@{
+    Layout = "_PublicLayout";
+    ViewData["Title"] = "Sınav Kataloğu";
+
+    var tr = new System.Globalization.CultureInfo("tr-TR");
+    var cats = Model.GroupBy(e => e.CategoryId).Select(g => g.First()).OrderBy(e => e.CategoryName).ToList();
+    var loggedIn = User.Identity?.IsAuthenticated == true;
+    string DiffClass(string d) => d switch { "Kolay" => "success", "Orta" => "warning", "Zor" => "danger", _ => "secondary" };
+}
+
+<section class="hero">
+    <div class="container">
+        <div class="row">
+            <div class="col-lg-8">
+                <h1>Kendini test et, <span>bilgini ölç.</span></h1>
+                <p class="mt-3">Farklı kategorilerdeki yayındaki sınavlara göz at, zorluk seviyesini ve süresini gör, kendine uygun olanı seç.</p>
+                <div class="hero-stats">
+                    <div><b>@Model.Count</b><small>Yayında sınav</small></div>
+                    <div><b>@Model.Sum(e => e.QuestionCount)</b><small>Toplam soru</small></div>
+                    <div><b>@cats.Count</b><small>Kategori</small></div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="container catalog">
+    <div class="filter-bar mb-4">
+        <div class="row g-3 align-items-center">
+            <div class="col-lg-7 d-flex gap-2 flex-wrap">
+                <button type="button" class="chip active" data-cat="all">Tümü</button>
+                @foreach (var c in cats)
+                {
+                    <button type="button" class="chip" data-cat="@c.CategoryId"><i class="@c.CategoryIcon me-1" style="color:@c.CategoryColor"></i>@c.CategoryName</button>
+                }
+            </div>
+            <div class="col-lg-5">
+                <div class="pub-search"><i class="fa-solid fa-magnifying-glass"></i><input type="text" id="examSearch" class="form-control" placeholder="Sınav ara..." autocomplete="off" /></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h5 class="fw-bold m-0">Sınav Kataloğu</h5>
+        <span class="text-muted small"><b id="shownCount">@Model.Count</b> sınav listeleniyor</span>
+    </div>
+
+    <div class="row g-4">
+        @foreach (var e in Model)
+        {
+            <div class="col-md-6 col-xl-4 exam-item" data-cat="@e.CategoryId" data-text="@((e.Title + " " + e.Description + " " + e.CategoryName).ToLower(tr))">
+                <div class="exam-card">
+                    <div class="bar" style="background:@e.CategoryColor"></div>
+                    <div class="inner">
+                        <div class="d-flex justify-content-between align-items-start">
+                            <div class="ico" style="background:@(e.CategoryColor)22;color:@e.CategoryColor"><i class="@e.CategoryIcon"></i></div>
+                            <span class="badge-soft badge-soft-@DiffClass(e.Difficulty)">@e.Difficulty</span>
+                        </div>
+                        <div class="mt-3"><span class="badge-soft" style="background:@(e.CategoryColor)22;color:@e.CategoryColor">@e.CategoryName</span></div>
+                        <h4>@e.Title</h4>
+                        <p>@(string.IsNullOrWhiteSpace(e.Description) ? "Bu sınav için açıklama eklenmemiş." : e.Description)</p>
+                        <div class="exam-meta">
+                            <span><i class="fa-regular fa-clock"></i>@e.DurationMinutes dk</span>
+                            <span><i class="fa-solid fa-circle-question"></i>@e.QuestionCount soru</span>
+                            <span><i class="fa-solid fa-bullseye"></i>Geçme: @e.PassingScore</span>
+                        </div>
+                        @if (loggedIn)
+                        {
+                            <button type="button" class="btn btn-soft w-100" disabled><i class="fa-regular fa-hourglass-half me-2"></i>Sınav çözme yakında</button>
+                        }
+                        else
+                        {
+                            <a asp-action="Login" class="btn w-100 text-white" style="background:@e.CategoryColor"><i class="fa-solid fa-right-to-bracket me-2"></i>Giriş yap ve başla</a>
+                        }
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+
+    <div id="emptyMsg" class="empty-state @(Model.Any() ? "d-none" : "")">
+        <i class="fa-regular fa-folder-open"></i>
+        <div class="fw-semibold">Şu an listelenecek sınav bulunamadı.</div>
+        <div class="small">Yayındaki sınavlar burada görünür.</div>
+    </div>
+</section>
+
+@section Scripts { <script src="~/js/public.js" asp-append-version="true"></script> }

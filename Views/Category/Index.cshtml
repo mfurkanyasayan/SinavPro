@@ -1,0 +1,49 @@
+@model List<CategoryModel>
+@{
+    ViewData["Title"] = "Kategoriler";
+}
+
+<div class="page-head">
+    <div><h2>Kategoriler</h2><p>Ders ve konu kategorilerini renk ve ikonlarıyla yönetin.</p></div>
+    <a asp-action="Create" class="btn btn-primary"><i class="fa-solid fa-plus me-2"></i>Yeni Kategori</a>
+</div>
+
+<div class="sp-card">
+    <div class="table-responsive">
+        <table class="table sp-table">
+            <thead><tr><th>Kategori</th><th>Renk</th><th>Sınav</th><th>Durum</th><th>Oluşturma</th><th class="text-end">İşlemler</th></tr></thead>
+            <tbody>
+                @foreach (var c in Model)
+                {
+                    <tr id="row-@c.Id">
+                        <td>
+                            <div class="d-flex align-items-center gap-3">
+                                <div class="cat-bubble" style="background:@(c.ColorCode)22;color:@c.ColorCode"><i class="@c.IconClass"></i></div>
+                                <div><div class="cell-title">@c.Name</div><div class="cell-sub">@c.Description</div></div>
+                            </div>
+                        </td>
+                        <td><span class="badge-soft" style="background:@(c.ColorCode)22;color:@c.ColorCode"><i class="fa-solid fa-circle" style="font-size:.5rem"></i> @c.ColorCode</span></td>
+                        <td><a asp-controller="Exam" asp-action="Index" asp-route-categoryId="@c.Id" class="badge-soft badge-soft-primary">@c.ExamCount sınav</a></td>
+                        <td>
+                            @if (c.IsActive) { <span class="badge-soft badge-soft-success">Aktif</span> }
+                            else { <span class="badge-soft badge-soft-secondary">Pasif</span> }
+                        </td>
+                        <td class="text-muted small">@c.Created.ToString("dd.MM.yyyy")</td>
+                        <td class="text-end">
+                            <a asp-action="Edit" asp-route-id="@c.Id" class="btn btn-soft btn-icon" title="Düzenle"><i class="fa-solid fa-pen"></i></a>
+                            <button type="button" class="btn btn-soft btn-icon text-danger js-delete" title="Sil"
+                                    data-id="@c.Id" data-name="@c.Name" data-url="@Url.Action("Delete")"
+                                    data-warning="@(c.ExamCount > 0 ? $"Bu kategoriye bağlı {c.ExamCount} sınav ve tüm soruları da silinecek!" : "")">
+                                <i class="fa-solid fa-trash"></i>
+                            </button>
+                        </td>
+                    </tr>
+                }
+                @if (!Model.Any())
+                {
+                    <tr class="empty-row"><td colspan="6"><div class="empty-state"><i class="fa-regular fa-folder-open"></i>Henüz kategori yok.</div></td></tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

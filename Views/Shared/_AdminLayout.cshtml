@@ -1,0 +1,82 @@
+@using System.Security.Claims
+@{
+    var ctrl = ViewContext.RouteData.Values["controller"]?.ToString() ?? "";
+    string A(string c) => string.Equals(ctrl, c, StringComparison.OrdinalIgnoreCase) ? "active" : "";
+
+    var fullName = User.Identity?.Name ?? "Yönetici";
+    var role = User.FindFirst(ClaimTypes.Role)?.Value ?? "Admin";
+    var initials = string.Concat(fullName.Split(' ', StringSplitOptions.RemoveEmptyEntries).Take(2).Select(p => p[0])).ToUpper();
+}
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>@ViewData["Title"] · SınavPro</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" rel="stylesheet">
+    <link href="~/css/admin.css" rel="stylesheet" asp-append-version="true" />
+</head>
+<body>
+    <aside class="sp-sidebar" id="spSidebar">
+        <a class="sp-brand" asp-controller="Admin" asp-action="Index">
+            <div class="sp-brand-logo"><i class="fa-solid fa-graduation-cap"></i></div>
+            <div>
+                <div class="sp-brand-name">SınavPro</div>
+                <div class="sp-brand-sub">Yönetim Paneli</div>
+            </div>
+        </a>
+
+        <div class="sp-nav-label">Menü</div>
+        <nav class="sp-nav">
+            <a asp-controller="Admin" asp-action="Index" class="@A("Admin")"><i class="fa-solid fa-chart-pie"></i> Dashboard</a>
+            <a asp-controller="Category" asp-action="Index" class="@A("Category")"><i class="fa-solid fa-layer-group"></i> Kategoriler</a>
+            <a asp-controller="Exam" asp-action="Index" class="@A("Exam")"><i class="fa-solid fa-file-circle-check"></i> Sınav Yönetimi</a>
+            <a asp-controller="Question" asp-action="Index" class="@A("Question")"><i class="fa-solid fa-circle-question"></i> Soru Bankası</a>
+            <div class="sp-nav-label mt-2 px-0">Hesap</div>
+            <a asp-controller="Home" asp-action="Index"><i class="fa-solid fa-globe"></i> Siteyi Görüntüle</a>
+            <a asp-controller="Home" asp-action="Logout" class="logout"><i class="fa-solid fa-arrow-right-from-bracket"></i> Çıkış Yap</a>
+        </nav>
+
+        <div class="sp-sidebar-foot">
+            <i class="fa-solid fa-shield-halved me-1"></i> Cookie tabanlı oturum<br />
+            <span class="opacity-75">SınavPro v1.0 · Vize Sürümü</span>
+        </div>
+    </aside>
+
+    <div class="sp-main">
+        <header class="sp-topbar">
+            <div class="d-flex align-items-center">
+                <button class="sp-toggle" id="sidebarToggle" type="button"><i class="fa-solid fa-bars"></i></button>
+                <div>
+                    <h1>@ViewData["Title"]</h1>
+                    <div class="sub">@DateTime.Now.ToString("dd MMMM yyyy, dddd", new System.Globalization.CultureInfo("tr-TR"))</div>
+                </div>
+            </div>
+            <div class="sp-user">
+                <div class="text-end sp-user-meta">
+                    <div class="sp-user-name">@fullName</div>
+                    <div class="sp-user-role"><i class="fa-solid fa-user-shield me-1"></i>@role</div>
+                </div>
+                <div class="sp-avatar">@initials</div>
+            </div>
+        </header>
+
+        <main class="sp-content sp-fade">
+            @RenderBody()
+        </main>
+    </div>
+
+    <form id="af" class="d-none">@Html.AntiForgeryToken()</form>
+
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+    @await Component.InvokeAsync("Notyf")
+    <script src="~/js/admin.js" asp-append-version="true"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

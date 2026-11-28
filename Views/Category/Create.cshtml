@@ -1,0 +1,7 @@
+@model CategoryModel
+@{
+    ViewData["Title"] = "Yeni Kategori";
+}
+<div class="page-head"><div><h2>Yeni Kategori</h2><p>Renk ve ikon seçerek kategori oluşturun.</p></div></div>
+<partial name="_Form" model="Model" />
+@section Scripts { <script src="~/js/category-form.js" asp-append-version="true"></script> }

@@ -1,0 +1,32 @@
+@model QuestionModel
+@{
+    var opts = new[] { ("A", Model.OptionA), ("B", Model.OptionB), ("C", Model.OptionC), ("D", Model.OptionD) };
+}
+
+<div class="d-flex gap-2 mb-3 flex-wrap">
+    <span class="badge-soft badge-soft-primary"><i class="fa-solid fa-file-circle-check"></i> @Model.ExamTitle</span>
+    <span class="badge-soft badge-soft-warning"><i class="fa-solid fa-star"></i> @Model.Points puan</span>
+</div>
+
+<h5 class="fw-bold mb-3" style="line-height:1.5">@Model.Text</h5>
+
+@if (!string.IsNullOrEmpty(Model.ImageUrl))
+{
+    <img src="@Model.ImageUrl" class="q-img-preview mb-3 img-fluid" alt="Soru görseli" />
+}
+
+@foreach (var (letter, text) in opts)
+{
+    <div class="opt-view @(Model.CorrectOption == letter ? "correct" : "")">
+        <div class="letter">@letter</div>
+        <div class="flex-grow-1">@text</div>
+        @if (Model.CorrectOption == letter)
+        {
+            <span class="badge-soft badge-soft-success"><i class="fa-solid fa-circle-check"></i> Doğru Cevap</span>
+        }
+    </div>
+}
+
+<div class="text-end mt-3">
+    <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-primary btn-sm"><i class="fa-solid fa-pen me-1"></i>Düzenle</a>
+</div>

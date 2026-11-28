@@ -1,0 +1,52 @@
+@model List<QuestionModel>
+@{
+    ViewData["Title"] = "Soru Bankası";
+    var exams = (List<Exam>)ViewBag.ExamList;
+    int? selected = ViewBag.SelectedExamId as int?;
+}
+
+<div class="page-head">
+    <div><h2>Soru Bankası</h2><p>Soruları anlık arayın, filtreleyin ve tek tıkla önizleyin.</p></div>
+    <a asp-action="Create" asp-route-examId="@selected" class="btn btn-primary"><i class="fa-solid fa-plus me-2"></i>Yeni Soru</a>
+</div>
+
+<div class="sp-card" id="qWrap" data-search-url="@Url.Action("Search")" data-preview-url="@Url.Action("Preview")">
+    <div class="sp-card-head">
+        <div class="d-flex gap-2 flex-wrap flex-grow-1">
+            <div class="search-box flex-grow-1" style="max-width:380px">
+                <i class="fa-solid fa-magnifying-glass"></i>
+                <input type="text" id="qSearch" class="form-control" placeholder="Soru, şık veya sınav ara..." autocomplete="off" />
+            </div>
+            <select id="qExam" class="form-select" style="max-width:280px">
+                <option value="">Tüm Sınavlar</option>
+                @foreach (var e in exams)
+                {
+                    <option value="@e.Id" selected="@(selected == e.Id)">@e.Title</option>
+                }
+            </select>
+        </div>
+        <span class="text-muted small"><b id="qCount">@Model.Count</b> soru</span>
+    </div>
+    <div class="table-responsive">
+        <table class="table sp-table">
+            <thead><tr><th style="width:60px">#</th><th>Soru</th><th>Sınav</th><th>Doğru</th><th>Puan</th><th class="text-end">İşlemler</th></tr></thead>
+            <tbody id="qBody">
+                <partial name="_QuestionRows" model="Model" />
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="modal fade" id="previewModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+        <div class="modal-content" style="border-radius:18px;border:0">
+            <div class="modal-header border-0 pb-0">
+                <h5 class="modal-title fw-bold"><i class="fa-solid fa-eye me-2 text-primary"></i>Soru Önizleme</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body" id="previewBody"></div>
+        </div>
+    </div>
+</div>
+
+@section Scripts { <script src="~/js/question-index.js" asp-append-version="true"></script> }

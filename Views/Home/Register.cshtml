@@ -1,0 +1,86 @@
+@model RegisterViewModel
+@{
+    Layout = null;
+}
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Kayıt Ol · SınavPro</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" rel="stylesheet">
+    <link href="~/css/login.css" rel="stylesheet" asp-append-version="true" />
+</head>
+<body>
+    <div class="login-wrap">
+        <section class="login-brand">
+            <div class="brand-top">
+                <div class="brand-logo"><i class="fa-solid fa-graduation-cap"></i></div> SınavPro
+            </div>
+
+            <div class="brand-hero">
+                <h1>Aramıza <span>katıl.</span></h1>
+                <p>Ücretsiz hesap oluştur, yayındaki sınavları keşfet ve kendini test etmeye başla.</p>
+
+                <div class="feat"><i class="fa-solid fa-user-check"></i><div><b>Hızlı Kayıt</b><small>Sadece birkaç bilgi yeterli</small></div></div>
+                <div class="feat"><i class="fa-solid fa-shield-halved"></i><div><b>Güvenli Şifreleme</b><small>Şifren hashlenerek saklanır</small></div></div>
+                <div class="feat"><i class="fa-solid fa-layer-group"></i><div><b>Zengin Katalog</b><small>Farklı kategorilerde sınavlar</small></div></div>
+            </div>
+
+            <div class="brand-foot">© @DateTime.Now.Year SınavPro · İnternet Programcılığı I</div>
+        </section>
+
+        <section class="login-form-side">
+            <div class="login-box">
+                <h2 class="mb-1">Hesap oluştur ✨</h2>
+                <p class="text-secondary mb-4">Bilgilerinizi doldurup kayıt olun.</p>
+
+                <form asp-action="Register" asp-controller="Home" method="post">
+                    <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2 small"></div>
+
+                    <div class="mb-3">
+                        <label asp-for="FullName" class="form-label fw-semibold small"></label>
+                        <div class="input-ico"><i class="fa-regular fa-id-card"></i><input asp-for="FullName" class="form-control" placeholder="Ad Soyad" autofocus /></div>
+                        <span asp-validation-for="FullName" class="text-danger small"></span>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="UserName" class="form-label fw-semibold small"></label>
+                        <div class="input-ico"><i class="fa-regular fa-user"></i><input asp-for="UserName" class="form-control" placeholder="kullanici_adi" autocomplete="username" /></div>
+                        <span asp-validation-for="UserName" class="text-danger small"></span>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="Email" class="form-label fw-semibold small"></label>
+                        <div class="input-ico"><i class="fa-regular fa-envelope"></i><input asp-for="Email" type="email" class="form-control" placeholder="ornek@mail.com" autocomplete="email" /></div>
+                        <span asp-validation-for="Email" class="text-danger small"></span>
+                    </div>
+
+                    <div class="row g-3 mb-4">
+                        <div class="col-md-6">
+                            <label asp-for="Password" class="form-label fw-semibold small"></label>
+                            <div class="input-ico"><i class="fa-solid fa-lock"></i><input asp-for="Password" type="password" class="form-control" placeholder="••••••" autocomplete="new-password" /></div>
+                            <span asp-validation-for="Password" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-6">
+                            <label asp-for="ConfirmPassword" class="form-label fw-semibold small"></label>
+                            <div class="input-ico"><i class="fa-solid fa-lock"></i><input asp-for="ConfirmPassword" type="password" class="form-control" placeholder="••••••" autocomplete="new-password" /></div>
+                            <span asp-validation-for="ConfirmPassword" class="text-danger small"></span>
+                        </div>
+                    </div>
+
+                    <button type="submit" class="btn btn-login w-100 mb-3"><i class="fa-solid fa-user-plus me-2"></i>Kayıt Ol</button>
+                </form>
+
+                <div class="text-center small">Zaten hesabınız var mı? <a asp-action="Login" class="fw-semibold">Giriş Yap</a></div>
+                <div class="text-center small mt-2"><a asp-action="Index" class="text-secondary"><i class="fa-solid fa-arrow-left me-1"></i>Ana sayfaya dön</a></div>
+            </div>
+        </section>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    @await Component.InvokeAsync("Notyf")
+</body>
+</html>

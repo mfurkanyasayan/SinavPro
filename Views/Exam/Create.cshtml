@@ -1,0 +1,7 @@
+@model ExamModel
+@{
+    ViewData["Title"] = "Yeni Sınav";
+}
+<div class="page-head"><div><h2>Yeni Sınav</h2><p>Formu doldururken sağdaki kartı canlı olarak izleyin.</p></div></div>
+<partial name="_Form" model="Model" />
+@section Scripts { <script src="~/js/exam-form.js" asp-append-version="true"></script> }

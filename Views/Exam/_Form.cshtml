@@ -1,0 +1,98 @@
+@model ExamModel
+@{
+    bool isEdit = Model.Id > 0;
+    var categories = (List<Category>)ViewBag.CategoryList;
+    var levels = new[] { ("Kolay", "success"), ("Orta", "warning"), ("Zor", "danger") };
+}
+
+<form method="post" asp-action="@(isEdit ? "Edit" : "Create")" id="examForm">
+    <input type="hidden" asp-for="Id" />
+    <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+
+    <div class="row g-4">
+        <div class="col-lg-7">
+            <div class="sp-card"><div class="sp-card-body">
+                <div class="mb-3">
+                    <label asp-for="Title" class="form-label"></label>
+                    <input asp-for="Title" class="form-control" placeholder="örn. C# ve ASP.NET Core Temelleri" />
+                    <span asp-validation-for="Title" class="text-danger small"></span>
+                </div>
+                <div class="mb-3">
+                    <label asp-for="Description" class="form-label"></label>
+                    <textarea asp-for="Description" class="form-control" rows="3" placeholder="Sınavın kapsamını kısaca anlatın..."></textarea>
+                    <span asp-validation-for="Description" class="text-danger small"></span>
+                </div>
+                <div class="mb-3">
+                    <label asp-for="CategoryId" class="form-label"></label>
+                    <select asp-for="CategoryId" class="form-select">
+                        <option value="0" data-color="#64748b" data-icon="fas fa-folder">Kategori seçiniz...</option>
+                        @foreach (var c in categories)
+                        {
+                            <option value="@c.Id" data-color="@c.ColorCode" data-icon="@c.IconClass">@c.Name</option>
+                        }
+                    </select>
+                    <span asp-validation-for="CategoryId" class="text-danger small"></span>
+                </div>
+                <div class="row g-3 mb-3">
+                    <div class="col-md-6">
+                        <label asp-for="DurationMinutes" class="form-label"></label>
+                        <input asp-for="DurationMinutes" type="number" class="form-control" min="1" max="300" />
+                        <span asp-validation-for="DurationMinutes" class="text-danger small"></span>
+                    </div>
+                    <div class="col-md-6">
+                        <label asp-for="PassingScore" class="form-label"></label>
+                        <input asp-for="PassingScore" type="number" class="form-control" min="0" max="100" />
+                        <span asp-validation-for="PassingScore" class="text-danger small"></span>
+                    </div>
+                </div>
+                <div class="mb-4">
+                    <label class="form-label">Zorluk Seviyesi</label>
+                    <div class="seg">
+                        @foreach (var (name, color) in levels)
+                        {
+                            <input type="radio" class="btn-check" name="Difficulty" id="d-@name" value="@name" @(Model.Difficulty == name ? "checked" : "") />
+                            <label class="seg-@color" for="d-@name">@name</label>
+                        }
+                    </div>
+                    <span asp-validation-for="Difficulty" class="text-danger small"></span>
+                </div>
+                <div class="form-check form-switch mb-4">
+                    <input asp-for="IsPublished" class="form-check-input" />
+                    <label asp-for="IsPublished" class="form-check-label">Öğrencilere yayında</label>
+                </div>
+                <div class="d-flex gap-2">
+                    <button type="submit" class="btn btn-primary px-4"><i class="fa-solid fa-floppy-disk me-2"></i>@(isEdit ? "Güncelle" : "Kaydet")</button>
+                    <a asp-action="Index" class="btn btn-soft px-4">Vazgeç</a>
+                </div>
+            </div></div>
+        </div>
+
+        <div class="col-lg-5">
+            <div class="preview-wrap">
+                <div class="preview-label"><span class="dot"></span> Canlı Sınav Kartı Önizlemesi</div>
+                <div class="exam-card">
+                    <div class="bar" id="pv-bar"></div>
+                    <div class="inner">
+                        <div class="d-flex justify-content-between align-items-start">
+                            <div class="ico" id="pv-ico"></div>
+                            <div id="pv-status"></div>
+                        </div>
+                        <div class="mt-3 d-flex gap-2 flex-wrap">
+                            <span class="badge-soft" id="pv-cat">Kategori seçilmedi</span>
+                            <span class="badge-soft badge-soft-warning" id="pv-diff">Orta</span>
+                        </div>
+                        <h4 id="pv-title">Sınav Başlığı</h4>
+                        <p id="pv-desc">Sınav açıklaması burada görünecek...</p>
+                        <div class="exam-meta mb-3">
+                            <span><i class="fa-regular fa-clock"></i><span id="pv-dur">30 dk</span></span>
+                            <span><i class="fa-solid fa-bullseye"></i><span id="pv-pass">Geçme: 50 puan</span></span>
+                            <span><i class="fa-solid fa-circle-question"></i>@Model.QuestionCount soru</span>
+                        </div>
+                        <button type="button" class="btn btn-primary w-100" id="pv-btn" disabled><i class="fa-solid fa-play me-2"></i>Sınava Başla</button>
+                    </div>
+                </div>
+                <div class="text-muted small mt-2"><i class="fa-solid fa-circle-info me-1"></i>Bu kart öğrencilerin göreceği görünümdür; form doldurdukça anında güncellenir.</div>
+            </div>
+        </div>
+    </div>
+</form>

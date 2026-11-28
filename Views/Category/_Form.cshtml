@@ -1,0 +1,84 @@
+@model CategoryModel
+@{
+    bool isEdit = Model.Id > 0;
+    string[] colors = { "#4e73df", "#1cc88a", "#f6c23e", "#e74a3b", "#36b9cc", "#6f42c1", "#fd7e14", "#20c997", "#e83e8c", "#0ea5e9", "#64748b", "#111827" };
+    string[] icons = {
+        "fas fa-code", "fas fa-square-root-alt", "fas fa-globe-europe", "fas fa-flask", "fas fa-atom", "fas fa-book",
+        "fas fa-landmark", "fas fa-language", "fas fa-music", "fas fa-palette", "fas fa-heartbeat", "fas fa-microchip",
+        "fas fa-database", "fas fa-laptop-code", "fas fa-chart-line", "fas fa-brain", "fas fa-gavel", "fas fa-dna",
+        "fas fa-futbol", "fas fa-camera", "fas fa-leaf", "fas fa-rocket", "fas fa-graduation-cap", "fas fa-lightbulb"
+    };
+}
+
+<form method="post" asp-action="@(isEdit ? "Edit" : "Create")" id="catForm">
+    <input type="hidden" asp-for="Id" />
+    <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+
+    <div class="row g-4">
+        <div class="col-lg-7">
+            <div class="sp-card"><div class="sp-card-body">
+                <div class="mb-3">
+                    <label asp-for="Name" class="form-label"></label>
+                    <input asp-for="Name" class="form-control" placeholder="örn. Yazılım Geliştirme" />
+                    <span asp-validation-for="Name" class="text-danger small"></span>
+                </div>
+                <div class="mb-4">
+                    <label asp-for="Description" class="form-label"></label>
+                    <textarea asp-for="Description" class="form-control" rows="3" placeholder="Kategori hakkında kısa bir açıklama..."></textarea>
+                    <span asp-validation-for="Description" class="text-danger small"></span>
+                </div>
+
+                <div class="mb-4">
+                    <label class="form-label">Renk Paleti</label>
+                    <div class="swatches mb-3">
+                        @foreach (var c in colors)
+                        {
+                            <button type="button" class="swatch" data-color="@c" style="background:@c" title="@c"></button>
+                        }
+                    </div>
+                    <div class="row g-2 align-items-center">
+                        <div class="col-auto"><input type="color" id="customColor" class="form-control form-control-color" value="@Model.ColorCode" title="Özel renk seç"></div>
+                        <div class="col"><input asp-for="ColorCode" class="form-control" placeholder="#4e73df" /></div>
+                    </div>
+                    <span asp-validation-for="ColorCode" class="text-danger small"></span>
+                </div>
+
+                <div class="mb-4">
+                    <label class="form-label">İkon Seç</label>
+                    <div class="icon-grid mb-3">
+                        @foreach (var i in icons)
+                        {
+                            <button type="button" class="icon-opt" data-icon="@i" title="@i"><i class="@i"></i></button>
+                        }
+                    </div>
+                    <input asp-for="IconClass" class="form-control" placeholder="fas fa-code" />
+                    <span asp-validation-for="IconClass" class="text-danger small"></span>
+                </div>
+
+                <div class="form-check form-switch mb-4">
+                    <input asp-for="IsActive" class="form-check-input" />
+                    <label asp-for="IsActive" class="form-check-label">Kategori aktif</label>
+                </div>
+
+                <div class="d-flex gap-2">
+                    <button type="submit" class="btn btn-primary px-4"><i class="fa-solid fa-floppy-disk me-2"></i>@(isEdit ? "Güncelle" : "Kaydet")</button>
+                    <a asp-action="Index" class="btn btn-soft px-4">Vazgeç</a>
+                </div>
+            </div></div>
+        </div>
+
+        <div class="col-lg-5">
+            <div class="preview-wrap">
+                <div class="preview-label"><span class="dot"></span> Canlı Önizleme</div>
+                <div class="exam-card">
+                    <div class="bar" id="pv-bar"></div>
+                    <div class="inner">
+                        <div class="ico" id="pv-ico"></div>
+                        <h4 id="pv-name">Kategori Adı</h4>
+                        <p id="pv-desc">Kategori açıklaması burada görünecek...</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</form>

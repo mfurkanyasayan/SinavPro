@@ -1,0 +1,67 @@
+@model List<ExamModel>
+@{
+    ViewData["Title"] = "Sınav Yönetimi";
+    var categories = (List<Category>)ViewBag.CategoryList;
+    int? selected = ViewBag.SelectedCategoryId as int?;
+    string DiffClass(string d) => d switch { "Kolay" => "success", "Orta" => "warning", "Zor" => "danger", _ => "secondary" };
+}
+
+<div class="page-head">
+    <div><h2>Sınav Yönetimi</h2><p>Sınavları oluşturun, yayınlayın ve tek tıkla kopyalayın.</p></div>
+    <a asp-action="Create" class="btn btn-primary"><i class="fa-solid fa-plus me-2"></i>Yeni Sınav</a>
+</div>
+
+<div class="sp-card">
+    <div class="sp-card-head">
+        <div class="d-flex gap-2 flex-wrap">
+            <a asp-action="Index" class="btn btn-sm @(selected == null ? "btn-primary" : "btn-soft")">Tümü</a>
+            @foreach (var c in categories)
+            {
+                <a asp-action="Index" asp-route-categoryId="@c.Id" class="btn btn-sm @(selected == c.Id ? "btn-primary" : "btn-soft")"><i class="@c.IconClass me-1"></i>@c.Name</a>
+            }
+        </div>
+        <span class="text-muted small">@Model.Count sınav</span>
+    </div>
+    <div class="table-responsive">
+        <table class="table sp-table">
+            <thead><tr><th>Sınav</th><th>Kategori</th><th>Zorluk</th><th>Soru</th><th>Süre / Geçme</th><th>Yayın</th><th class="text-end">İşlemler</th></tr></thead>
+            <tbody>
+                @foreach (var e in Model)
+                {
+                    <tr id="row-@e.Id">
+                        <td><div class="cell-title">@e.Title</div><div class="cell-sub">@e.Description</div></td>
+                        <td><span class="badge-soft" style="background:@(e.CategoryColor)22;color:@e.CategoryColor">@e.CategoryName</span></td>
+                        <td><span class="badge-soft badge-soft-@DiffClass(e.Difficulty)">@e.Difficulty</span></td>
+                        <td><a asp-controller="Question" asp-action="Index" asp-route-examId="@e.Id" class="badge-soft badge-soft-primary"><i class="fa-solid fa-circle-question"></i> @e.QuestionCount soru</a></td>
+                        <td class="small text-muted"><i class="fa-regular fa-clock me-1"></i>@e.DurationMinutes dk · <i class="fa-solid fa-bullseye ms-1 me-1"></i>@e.PassingScore</td>
+                        <td>
+                            <div class="d-flex align-items-center gap-2">
+                                <div class="form-check form-switch m-0">
+                                    <input class="form-check-input js-toggle-publish" type="checkbox" role="switch"
+                                           data-id="@e.Id" data-url="@Url.Action("TogglePublish")" @(e.IsPublished ? "checked" : "") />
+                                </div>
+                                <span class="pub-label small fw-semibold @(e.IsPublished ? "text-success" : "text-muted")">@(e.IsPublished ? "Yayında" : "Taslak")</span>
+                            </div>
+                        </td>
+                        <td class="text-end text-nowrap">
+                            <a asp-controller="Question" asp-action="Index" asp-route-examId="@e.Id" class="btn btn-soft btn-icon" title="Soruları Yönet"><i class="fa-solid fa-list-check"></i></a>
+                            <form asp-action="Duplicate" asp-route-id="@e.Id" method="post" class="d-inline">
+                                <button type="submit" class="btn btn-soft btn-icon" title="Kopyala"><i class="fa-regular fa-clone"></i></button>
+                            </form>
+                            <a asp-action="Edit" asp-route-id="@e.Id" class="btn btn-soft btn-icon" title="Düzenle"><i class="fa-solid fa-pen"></i></a>
+                            <button type="button" class="btn btn-soft btn-icon text-danger js-delete" title="Sil"
+                                    data-id="@e.Id" data-name="@e.Title" data-url="@Url.Action("Delete")"
+                                    data-warning="@(e.QuestionCount > 0 ? $"Sınava ait {e.QuestionCount} soru da silinecek!" : "")">
+                                <i class="fa-solid fa-trash"></i>
+                            </button>
+                        </td>
+                    </tr>
+                }
+                @if (!Model.Any())
+                {
+                    <tr class="empty-row"><td colspan="7"><div class="empty-state"><i class="fa-regular fa-folder-open"></i>Sınav bulunamadı.</div></td></tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

@@ -1,0 +1,7 @@
+@model ExamModel
+@{
+    ViewData["Title"] = "Sınav Düzenle";
+}
+<div class="page-head"><div><h2>Sınav Düzenle</h2><p>@Model.Title sınavını güncelleyin.</p></div></div>
+<partial name="_Form" model="Model" />
+@section Scripts { <script src="~/js/exam-form.js" asp-append-version="true"></script> }

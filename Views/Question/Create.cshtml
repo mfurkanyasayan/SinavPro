@@ -1,0 +1,7 @@
+@model QuestionModel
+@{
+    ViewData["Title"] = "Yeni Soru";
+}
+<div class="page-head"><div><h2>Yeni Soru</h2><p>Şıkları yazın ve doğru cevabı seçin.</p></div></div>
+<partial name="_Form" model="Model" />
+@section Scripts { <script src="~/js/question-form.js" asp-append-version="true"></script> }
