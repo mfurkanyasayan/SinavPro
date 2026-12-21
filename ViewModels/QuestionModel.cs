@@ -19,18 +19,22 @@ namespace SinavPro.ViewModels
 
         [Display(Name = "A Şıkkı")]
         [Required(ErrorMessage = "A Şıkkını Giriniz!")]
+        [StringLength(300, ErrorMessage = "En fazla 300 karakter girilebilir.")]
         public string OptionA { get; set; } = string.Empty;
 
         [Display(Name = "B Şıkkı")]
         [Required(ErrorMessage = "B Şıkkını Giriniz!")]
+        [StringLength(300, ErrorMessage = "En fazla 300 karakter girilebilir.")]
         public string OptionB { get; set; } = string.Empty;
 
         [Display(Name = "C Şıkkı")]
         [Required(ErrorMessage = "C Şıkkını Giriniz!")]
+        [StringLength(300, ErrorMessage = "En fazla 300 karakter girilebilir.")]
         public string OptionC { get; set; } = string.Empty;
 
         [Display(Name = "D Şıkkı")]
         [Required(ErrorMessage = "D Şıkkını Giriniz!")]
+        [StringLength(300, ErrorMessage = "En fazla 300 karakter girilebilir.")]
         public string OptionD { get; set; } = string.Empty;
 
         [Display(Name = "Doğru Cevap")]

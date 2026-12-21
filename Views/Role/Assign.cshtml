@@ -1,0 +1,37 @@
+@model RoleAssignModel
+@{
+    ViewData["Title"] = "Rol Ata";
+}
+
+<div class="page-head">
+    <div><h2>Rol Atama</h2><p><b>@Model.FullName</b> (@@@Model.UserName) kullanıcısının rollerini düzenleyin.</p></div>
+</div>
+
+<div class="row"><div class="col-lg-6">
+    <div class="sp-card"><div class="sp-card-body">
+        <form asp-action="Assign" method="post">
+            <input type="hidden" asp-for="UserId" />
+            <input type="hidden" asp-for="UserName" />
+            <input type="hidden" asp-for="FullName" />
+
+            @for (var i = 0; i < Model.Roles.Count; i++)
+            {
+                <label class="role-check mb-2">
+                    <input type="hidden" asp-for="Roles[i].RoleId" />
+                    <input type="hidden" asp-for="Roles[i].RoleName" />
+                    <input asp-for="Roles[i].Selected" class="form-check-input m-0" />
+                    <div>
+                        <div class="fw-semibold"><i class="fa-solid fa-user-shield me-2 text-primary"></i>@Model.Roles[i].RoleName</div>
+                    </div>
+                </label>
+            }
+
+            <div class="small text-muted mt-3"><i class="fa-solid fa-circle-info me-1"></i>Kendi Admin rolünüzü veya sistemdeki son Admin'i kaldıramazsınız. Her kullanıcının en az bir rolü olmalıdır.</div>
+
+            <div class="d-flex gap-2 mt-4">
+                <button type="submit" class="btn btn-primary"><i class="fa-solid fa-floppy-disk me-2"></i>Kaydet</button>
+                <a asp-action="Users" class="btn btn-soft">Vazgeç</a>
+            </div>
+        </form>
+    </div></div>
+</div></div>

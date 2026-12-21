@@ -51,6 +51,9 @@ namespace SinavPro.Repositories
             await _context.SaveChangesAsync();
         }
 
+        /// <summary>İzlenen (tracked) varlıklarda yapılan değişiklikleri kaydeder.</summary>
+        public virtual Task<int> SaveAsync() => _context.SaveChangesAsync();
+
         public virtual IQueryable<T> Where(Expression<Func<T, bool>> predicate)
         {
             return _dbSet.Where(predicate);

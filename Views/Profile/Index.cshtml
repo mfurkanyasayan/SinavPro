@@ -1,0 +1,129 @@
+@model ProfilePageModel
+@{
+    Layout = "_PublicLayout";
+    ViewData["Title"] = "Profilim";
+    var p = Model.Profile;
+    string Tab(string t) => Model.ActiveTab == t ? "active" : "";
+    string Pane(string t) => Model.ActiveTab == t ? "show active" : "";
+}
+
+<div class="container pub-page">
+    <div class="row g-4">
+        <div class="col-lg-4">
+            <div class="pub-card">
+                <div class="pc-body text-center">
+                    <img src="~/userPhotos/@p.PhotoUrl" class="profile-photo mb-3" alt="@p.FullName" />
+                    <h4 class="fw-bold mb-0">@p.FullName</h4>
+                    <div class="text-muted small">@@@p.UserName</div>
+                    <div class="text-muted small mb-3">@p.Email</div>
+                    <div class="row g-2">
+                        <div class="col-4"><div class="info-tile"><b>@p.TotalAttempts</b><small>Deneme</small></div></div>
+                        <div class="col-4"><div class="info-tile"><b>@p.PassedAttempts</b><small>Geçilen</small></div></div>
+                        <div class="col-4"><div class="info-tile"><b>@p.AverageScore</b><small>Ort. Puan</small></div></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-8">
+            <ul class="nav nav-pills mb-3 gap-2" id="profTabs" role="tablist">
+                <li class="nav-item"><button class="nav-link @Tab("profil")" data-bs-toggle="pill" data-bs-target="#tabProfil" type="button"><i class="fa-regular fa-id-card me-1"></i>Profil Bilgileri</button></li>
+                <li class="nav-item"><button class="nav-link @Tab("parola")" data-bs-toggle="pill" data-bs-target="#tabParola" type="button"><i class="fa-solid fa-key me-1"></i>Parola Değiştir</button></li>
+                <li class="nav-item"><button class="nav-link @Tab("gecmis")" data-bs-toggle="pill" data-bs-target="#tabGecmis" type="button"><i class="fa-solid fa-clock-rotate-left me-1"></i>Sınav Geçmişim</button></li>
+            </ul>
+
+            <div class="tab-content">
+                <div class="tab-pane fade @Pane("profil")" id="tabProfil">
+                    <div class="pub-card"><div class="pc-body">
+                        <form asp-action="UpdateProfile" method="post" enctype="multipart/form-data">
+                            <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2 small"></div>
+                            <div class="row g-3">
+                                <div class="col-md-6">
+                                    <label class="form-label">Kullanıcı Adı</label>
+                                    <input class="form-control" value="@p.UserName" disabled />
+                                </div>
+                                <div class="col-md-6">
+                                    <label asp-for="Profile.FullName" class="form-label"></label>
+                                    <input asp-for="Profile.FullName" class="form-control" />
+                                    <span asp-validation-for="Profile.FullName" class="text-danger small"></span>
+                                </div>
+                                <div class="col-12">
+                                    <label asp-for="Profile.Email" class="form-label"></label>
+                                    <input asp-for="Profile.Email" type="email" class="form-control" />
+                                    <span asp-validation-for="Profile.Email" class="text-danger small"></span>
+                                </div>
+                                <div class="col-12">
+                                    <label asp-for="Profile.PhotoFile" class="form-label"></label> <span class="text-muted small">(JPG/PNG/GIF/WEBP · en fazla 2 MB)</span>
+                                    <input asp-for="Profile.PhotoFile" type="file" class="form-control" accept=".jpg,.jpeg,.png,.gif,.webp,image/*" />
+                                    <span asp-validation-for="Profile.PhotoFile" class="text-danger small"></span>
+                                </div>
+                            </div>
+                            <button type="submit" class="btn btn-primary mt-4"><i class="fa-solid fa-floppy-disk me-2"></i>Kaydet</button>
+                        </form>
+                    </div></div>
+                </div>
+
+                <div class="tab-pane fade @Pane("parola")" id="tabParola">
+                    <div class="pub-card"><div class="pc-body">
+                        <form asp-action="ChangePassword" method="post">
+                            <div class="pw-hint mb-3"><i class="fa-solid fa-key me-1"></i>Yeni parola en az <b>6 karakter</b>; <b>büyük harf, küçük harf, rakam</b> ve <b>özel karakter</b> içermelidir.</div>
+                            <div class="mb-3">
+                                <label asp-for="Password.CurrentPassword" class="form-label"></label>
+                                <input asp-for="Password.CurrentPassword" type="password" class="form-control" autocomplete="current-password" />
+                                <span asp-validation-for="Password.CurrentPassword" class="text-danger small"></span>
+                            </div>
+                            <div class="row g-3">
+                                <div class="col-md-6">
+                                    <label asp-for="Password.NewPassword" class="form-label"></label>
+                                    <input asp-for="Password.NewPassword" type="password" class="form-control" autocomplete="new-password" />
+                                    <span asp-validation-for="Password.NewPassword" class="text-danger small"></span>
+                                </div>
+                                <div class="col-md-6">
+                                    <label asp-for="Password.NewPasswordConfirm" class="form-label"></label>
+                                    <input asp-for="Password.NewPasswordConfirm" type="password" class="form-control" autocomplete="new-password" />
+                                    <span asp-validation-for="Password.NewPasswordConfirm" class="text-danger small"></span>
+                                </div>
+                            </div>
+                            <button type="submit" class="btn btn-primary mt-4"><i class="fa-solid fa-lock me-2"></i>Parolayı Değiştir</button>
+                        </form>
+                    </div></div>
+                </div>
+
+                <div class="tab-pane fade @Pane("gecmis")" id="tabGecmis">
+                    <div class="pub-card">
+                        <div class="table-responsive">
+                            <table class="table sp-table mb-0">
+                                <thead><tr><th>Sınav</th><th>Tarih</th><th>Puan</th><th>Sonuç</th><th></th></tr></thead>
+                                <tbody>
+                                    @foreach (var h in Model.History)
+                                    {
+                                        <tr>
+                                            <td><div class="cell-title">@h.ExamTitle</div><span class="badge-soft" style="background:@(h.CategoryColor)22;color:@h.CategoryColor">@h.CategoryName</span></td>
+                                            <td class="small text-muted">@h.StartedAt.ToString("dd.MM.yyyy HH:mm")</td>
+                                            @if (h.IsCompleted)
+                                            {
+                                                <td><b>@h.Score</b> <span class="small text-muted">(@h.CorrectCount D / @h.WrongCount Y / @h.EmptyCount B)</span></td>
+                                                <td>@if (h.IsPassed) { <span class="badge-soft badge-soft-success">Geçti</span> } else { <span class="badge-soft badge-soft-danger">Kaldı</span> }</td>
+                                                <td class="text-end"><a asp-controller="Quiz" asp-action="Result" asp-route-id="@h.AttemptId" class="btn btn-soft btn-sm">Sonuç Detayı</a></td>
+                                            }
+                                            else
+                                            {
+                                                <td class="text-muted">-</td>
+                                                <td><span class="badge-soft badge-soft-warning">Devam ediyor</span></td>
+                                                <td class="text-end"><a asp-controller="Quiz" asp-action="Take" asp-route-id="@h.AttemptId" class="btn btn-warning btn-sm">Devam Et</a></td>
+                                            }
+                                        </tr>
+                                    }
+                                    @if (!Model.History.Any())
+                                    {
+                                        <tr><td colspan="5"><div class="empty-state"><i class="fa-regular fa-folder-open"></i>Henüz bir sınav çözmediniz. <a asp-controller="Home" asp-action="Index">Sınavlara göz atın</a>.</div></td></tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

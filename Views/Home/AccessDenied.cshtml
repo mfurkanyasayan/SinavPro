@@ -20,10 +20,10 @@
     <div class="box">
         <div class="ico"><i class="fa-solid fa-lock"></i></div>
         <h2 class="fw-bold">Yetkisiz Erişim</h2>
-        <p class="text-secondary">Bu sayfayı görüntülemek için <b>Yönetici</b> yetkisine sahip olmanız gerekiyor.</p>
+        <p class="text-secondary">Bu sayfayı görüntülemek için gerekli <b>role</b> sahip değilsiniz.</p>
         <div class="d-flex gap-2 justify-content-center mt-4">
             <a asp-controller="Home" asp-action="Index" class="btn btn-light border px-4">Ana sayfa</a>
-            <a asp-controller="Home" asp-action="Logout" class="btn btn-primary px-4"><i class="fa-solid fa-right-from-bracket me-2"></i>Farklı hesapla giriş yap</a>
+            <form asp-controller="Home" asp-action="Logout" method="post" class="m-0"><button type="submit" class="btn btn-primary px-4"><i class="fa-solid fa-right-from-bracket me-2"></i>Farklı hesapla giriş yap</button></form>
         </div>
     </div>
 </body>

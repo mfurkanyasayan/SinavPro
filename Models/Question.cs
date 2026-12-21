@@ -14,5 +14,7 @@ namespace SinavPro.Models
 
         public int ExamId { get; set; }
         public Exam? Exam { get; set; }
+
+        public ICollection<UserAnswer> UserAnswers { get; set; } = new List<UserAnswer>();
     }
 }

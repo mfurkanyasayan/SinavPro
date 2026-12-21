@@ -6,6 +6,9 @@ namespace SinavPro.ViewModels
         public int TotalExams { get; set; }
         public int TotalQuestions { get; set; }
         public int TotalUsers { get; set; }
+        public int TotalAttempts { get; set; }
+        public int PassedAttempts { get; set; }
+        public int OnlineUsers { get; set; }
 
         public int PublishedExams { get; set; }
         public int DraftExams { get; set; }
@@ -15,6 +18,7 @@ namespace SinavPro.ViewModels
         public int HardExams { get; set; }
 
         public List<ExamModel> RecentExams { get; set; } = new();
+        public List<AttemptHistoryModel> RecentAttempts { get; set; } = new();
         public List<CategoryStat> CategoryStats { get; set; } = new();
     }
 

@@ -2,7 +2,7 @@ using System.ComponentModel.DataAnnotations;
 
 namespace SinavPro.ViewModels
 {
-    public class RegisterViewModel
+    public class RegisterModel
     {
         [Display(Name = "Ad Soyad")]
         [Required(ErrorMessage = "Ad Soyad Giriniz!")]
@@ -15,20 +15,21 @@ namespace SinavPro.ViewModels
         [RegularExpression("^[a-zA-Z0-9_.]+$", ErrorMessage = "Kullanıcı Adı sadece harf, rakam, nokta ve alt çizgi içerebilir.")]
         public string UserName { get; set; } = string.Empty;
 
-        [Display(Name = "E-posta")]
-        [Required(ErrorMessage = "E-posta Giriniz!")]
-        [EmailAddress(ErrorMessage = "Geçerli bir E-posta adresi giriniz!")]
-        [StringLength(100)]
+        [Display(Name = "E-Posta")]
+        [Required(ErrorMessage = "E-Posta Giriniz!")]
+        [EmailAddress(ErrorMessage = "Geçerli bir E-Posta adresi giriniz!")]
         public string Email { get; set; } = string.Empty;
 
-        [Display(Name = "Şifre")]
-        [Required(ErrorMessage = "Şifre Giriniz!")]
-        [StringLength(50, MinimumLength = 6, ErrorMessage = "Şifre en az 6 karakter olmalıdır.")]
+        [Display(Name = "Parola")]
+        [Required(ErrorMessage = "Parola Giriniz!")]
         public string Password { get; set; } = string.Empty;
 
-        [Display(Name = "Şifre Tekrar")]
-        [Required(ErrorMessage = "Şifre Tekrarını Giriniz!")]
-        [Compare("Password", ErrorMessage = "Şifreler eşleşmiyor!")]
-        public string ConfirmPassword { get; set; } = string.Empty;
+        [Display(Name = "Parola Tekrar")]
+        [Required(ErrorMessage = "Parola Tekrar Giriniz!")]
+        [Compare(nameof(Password), ErrorMessage = "Parolalar eşleşmiyor!")]
+        public string PasswordConfirm { get; set; } = string.Empty;
+
+        [Display(Name = "Fotoğraf")]
+        public IFormFile? PhotoFile { get; set; }
     }
 }

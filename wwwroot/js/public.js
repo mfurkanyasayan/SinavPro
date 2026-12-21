@@ -5,7 +5,9 @@
   var search = document.getElementById('examSearch');
   var empty = document.getElementById('emptyMsg');
   var count = document.getElementById('shownCount');
-  var cat = 'all';
+  var root = document.getElementById('catalogRoot');
+  var cat = (root && root.getAttribute('data-initial-cat')) || 'all';
+  chips.forEach(function (c) { c.classList.toggle('active', c.dataset.cat === cat); });
 
   function apply() {
     var q = (search.value || '').toLocaleLowerCase('tr-TR').trim();
@@ -28,4 +30,5 @@
     });
   });
   if (search) search.addEventListener('input', apply);
+  apply();
 })();

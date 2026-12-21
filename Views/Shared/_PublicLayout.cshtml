@@ -1,7 +1,10 @@
 @{
     var isAuth = User.Identity?.IsAuthenticated == true;
-    var isAdmin = User.IsInRole("Admin");
-    var shownName = User.FindFirst("UserName")?.Value ?? User.Identity?.Name ?? "";
+    var isAdmin = User.IsInRole(RoleNames.Admin);
+    var shownName = User.FindFirst("FullName")?.Value ?? User.Identity?.Name ?? "";
+    var photo = User.FindFirst("PhotoUrl")?.Value ?? "no-img.png";
+    var ctrl = ViewContext.RouteData.Values["controller"]?.ToString() ?? "";
+    string A(string c) => string.Equals(ctrl, c, StringComparison.OrdinalIgnoreCase) ? "active" : "";
 }
 <!DOCTYPE html>
 <html lang="tr">
@@ -24,7 +27,12 @@
             <button class="navbar-toggler border-0" type="button" data-bs-toggle="collapse" data-bs-target="#pubMenu"><i class="fa-solid fa-bars"></i></button>
             <div class="collapse navbar-collapse" id="pubMenu">
                 <ul class="navbar-nav me-auto ms-lg-4">
-                    <li class="nav-item"><a class="nav-link active" asp-controller="Home" asp-action="Index">Ana Sayfa</a></li>
+                    <li class="nav-item"><a class="nav-link @(ctrl == "Home" ? "active" : "")" asp-controller="Home" asp-action="Index">Ana Sayfa</a></li>
+                    @if (isAuth)
+                    {
+                        <li class="nav-item"><a class="nav-link @A("Profile")" asp-controller="Profile" asp-action="Index">Profilim</a></li>
+                        <li class="nav-item"><a class="nav-link" asp-controller="Profile" asp-action="Index" asp-route-tab="gecmis">Sınav Geçmişim</a></li>
+                    }
                 </ul>
                 <div class="d-flex align-items-center gap-2 mt-3 mt-lg-0">
                     @if (isAuth)
@@ -34,13 +42,19 @@
                             <a asp-controller="Admin" asp-action="Index" class="btn btn-primary btn-sm"><i class="fa-solid fa-gauge-high me-1"></i> Yönetim Paneli</a>
                         }
                         <div class="dropdown">
-                            <button class="btn btn-soft btn-sm dropdown-toggle" type="button" data-bs-toggle="dropdown">
-                                <i class="fa-regular fa-circle-user me-1"></i> @shownName
+                            <button class="btn btn-soft btn-sm dropdown-toggle d-flex align-items-center gap-2" type="button" data-bs-toggle="dropdown">
+                                <img src="~/userPhotos/@photo" class="nav-avatar" alt="" /> @shownName
                             </button>
                             <ul class="dropdown-menu dropdown-menu-end">
                                 <li><span class="dropdown-item-text small text-muted">@(isAdmin ? "Yönetici" : "Kullanıcı")</span></li>
+                                <li><a class="dropdown-item" asp-controller="Profile" asp-action="Index"><i class="fa-regular fa-circle-user me-2"></i>Profilim</a></li>
+                                <li><a class="dropdown-item" asp-controller="Profile" asp-action="Index" asp-route-tab="gecmis"><i class="fa-solid fa-clock-rotate-left me-2"></i>Sınav Geçmişim</a></li>
                                 <li><hr class="dropdown-divider" /></li>
-                                <li><a class="dropdown-item text-danger" asp-controller="Home" asp-action="Logout"><i class="fa-solid fa-arrow-right-from-bracket me-2"></i>Çıkış Yap</a></li>
+                                <li>
+                                    <form asp-controller="Home" asp-action="Logout" method="post" class="m-0">
+                                        <button type="submit" class="dropdown-item text-danger"><i class="fa-solid fa-arrow-right-from-bracket me-2"></i>Çıkış Yap</button>
+                                    </form>
+                                </li>
                             </ul>
                         </div>
                     }
@@ -59,12 +73,18 @@
     <footer class="pub-footer">
         <div class="container d-flex justify-content-between flex-wrap gap-2">
             <span>© @DateTime.Now.Year SınavPro · İnternet Programcılığı I</span>
-            <span>ASP.NET Core MVC · EF Core · Bootstrap 5</span>
+            <span>ASP.NET Core MVC · Identity · SignalR · Bootstrap 5</span>
         </div>
     </footer>
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
     @await Component.InvokeAsync("Notyf")
+    @if (isAuth && !isAdmin)
+    {
+        @* Öğrenciler de hub'a bağlanır: admin panelindeki "çevrimiçi kullanıcı" sayacı için *@
+        <script src="~/js/signalr.js"></script>
+        <script src="~/js/hub-public.js" asp-append-version="true"></script>
+    }
     @await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>

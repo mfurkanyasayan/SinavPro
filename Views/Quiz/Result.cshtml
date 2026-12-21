@@ -1,0 +1,84 @@
+@model ExamResultModel
+@{
+    Layout = "_PublicLayout";
+    ViewData["Title"] = "Sınav Sonucu";
+    var isOwner = ViewBag.IsOwner as bool? ?? true;
+    var color = Model.IsPassed ? "#22c55e" : "#ef4444";
+    var letters = new[] { "A", "B", "C", "D" };
+    string Opt(AnswerResultModel a, string l) => l switch { "A" => a.OptionA, "B" => a.OptionB, "C" => a.OptionC, _ => a.OptionD };
+}
+
+<div class="container pub-page">
+    <div class="row g-4">
+        <div class="col-lg-4">
+            <div class="pub-card">
+                <div class="pc-body text-center">
+                    <span class="badge-soft" style="background:@(Model.CategoryColor)22;color:@Model.CategoryColor"><i class="@Model.CategoryIcon"></i> @Model.CategoryName</span>
+                    <h4 class="fw-bold mt-2">@Model.ExamTitle</h4>
+                    @if (!isOwner) { <div class="small text-muted mb-2"><i class="fa-regular fa-user me-1"></i>@Model.UserFullName</div> }
+
+                    <div class="score-ring my-3" style="--p:@Model.Score;--c:@color"><span style="color:@color">@Model.Score</span></div>
+
+                    @if (Model.IsPassed) { <span class="badge-soft badge-soft-success fs-6 px-3 py-2"><i class="fa-solid fa-circle-check"></i> GEÇTİ</span> }
+                    else { <span class="badge-soft badge-soft-danger fs-6 px-3 py-2"><i class="fa-solid fa-circle-xmark"></i> KALDI</span> }
+
+                    <div class="small text-muted mt-3">Geçme notu: <b>@Model.PassingScore</b> · Puan: <b>@Model.EarnedPoints / @Model.TotalPoints</b></div>
+
+                    <div class="row g-2 mt-3">
+                        <div class="col-4"><div class="stat-box ok"><b>@Model.CorrectCount</b><small>Doğru</small></div></div>
+                        <div class="col-4"><div class="stat-box bad"><b>@Model.WrongCount</b><small>Yanlış</small></div></div>
+                        <div class="col-4"><div class="stat-box none"><b>@Model.EmptyCount</b><small>Boş</small></div></div>
+                    </div>
+
+                    <ul class="list-unstyled small text-start mt-4 mb-0">
+                        <li class="mb-1"><i class="fa-regular fa-calendar me-2 text-muted"></i>@Model.StartedAt.ToString("dd.MM.yyyy HH:mm")</li>
+                        <li class="mb-1"><i class="fa-regular fa-clock me-2 text-muted"></i>Harcanan süre: <b>@Model.SpentMinutes dk</b></li>
+                    </ul>
+
+                    <div class="d-grid gap-2 mt-4">
+                        @if (isOwner)
+                        {
+                            <a asp-action="Detail" asp-route-id="@Model.ExamId" class="btn btn-primary"><i class="fa-solid fa-rotate-right me-2"></i>Tekrar Çöz</a>
+                            <a asp-controller="Profile" asp-action="Index" asp-route-tab="gecmis" class="btn btn-soft">Sınav Geçmişim</a>
+                        }
+                        else
+                        {
+                            <a asp-controller="Admin" asp-action="Results" class="btn btn-soft"><i class="fa-solid fa-arrow-left me-2"></i>Sonuçlara dön</a>
+                        }
+                        <a asp-controller="Home" asp-action="Index" class="btn btn-soft">Ana Sayfa</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-8">
+            <h5 class="fw-bold mb-3">Soru Bazlı Cevap Özeti</h5>
+            @foreach (var a in Model.Answers)
+            {
+                var state = a.SelectedOption == null ? "blank" : (a.IsCorrect ? "right" : "wrong");
+                <div class="ans-card @state">
+                    <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
+                        <div class="fw-semibold" style="white-space:pre-line;word-break:break-word"><span class="text-muted">@a.Order.</span> @a.QuestionText</div>
+                        <div class="text-nowrap">
+                            @if (state == "right") { <span class="badge-soft badge-soft-success"><i class="fa-solid fa-check"></i> +@a.EarnedPoints</span> }
+                            else if (state == "wrong") { <span class="badge-soft badge-soft-danger"><i class="fa-solid fa-xmark"></i> 0 / @a.Points</span> }
+                            else { <span class="badge-soft badge-soft-secondary">Boş · 0 / @a.Points</span> }
+                        </div>
+                    </div>
+                    @if (!string.IsNullOrWhiteSpace(a.ImageUrl)) { <img src="@a.ImageUrl" class="qz-img mb-2" style="max-height:180px" alt="" /> }
+                    @foreach (var l in letters)
+                    {
+                        var cls = l == a.CorrectOption ? "is-correct" : (l == a.SelectedOption ? "is-wrong" : "");
+                        <div class="ans-opt @cls">
+                            <span class="letter">@l</span>
+                            <span class="flex-grow-1">@Opt(a, l)</span>
+                            @if (l == a.CorrectOption) { <span class="small fw-bold text-success">Doğru cevap</span> }
+                            @if (l == a.SelectedOption && l != a.CorrectOption) { <span class="small fw-bold text-danger">Sizin cevabınız</span> }
+                            @if (l == a.SelectedOption && l == a.CorrectOption) { <span class="small fw-bold text-success">Sizin cevabınız</span> }
+                        </div>
+                    }
+                </div>
+            }
+        </div>
+    </div>
+</div>

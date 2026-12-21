@@ -4,20 +4,26 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using SinavPro.Models;
 using SinavPro.Repositories;
+using SinavPro.Services;
 using SinavPro.ViewModels;
 
 namespace SinavPro.Controllers
 {
-    [Authorize(Roles = "Admin")]
+    [Authorize(Roles = RoleNames.Admin)]
     public class CategoryController : Controller
     {
         private readonly CategoryRepository _categoryRepository;
+        private readonly ExamAttemptRepository _attemptRepository;
+        private readonly AdminNotifier _notifier;
         private readonly IMapper _mapper;
         private readonly INotyfService _notyf;
 
-        public CategoryController(CategoryRepository categoryRepository, IMapper mapper, INotyfService notyf)
+        public CategoryController(CategoryRepository categoryRepository, ExamAttemptRepository attemptRepository,
+            AdminNotifier notifier, IMapper mapper, INotyfService notyf)
         {
             _categoryRepository = categoryRepository;
+            _attemptRepository = attemptRepository;
+            _notifier = notifier;
             _mapper = mapper;
             _notyf = notyf;
         }
@@ -43,6 +49,7 @@ namespace SinavPro.Controllers
 
             var category = _mapper.Map<Category>(model);
             category.Id = 0;
+            category.Description = model.Description ?? string.Empty;
             category.Created = DateTime.Now;
             category.Updated = DateTime.Now;
             await _categoryRepository.AddAsync(category);
@@ -100,7 +107,13 @@ namespace SinavPro.Controllers
                 return Json(new { success = false, message = "Kategori bulunamadı." });
 
             var name = category.Name;
+
+            // Exam -> ExamAttempt ilişkisi Restrict olduğu için önce kategoriye bağlı sınavların denemeleri
+            // (cevaplarıyla birlikte) temizlenir; böylece FK hatası oluşmaz.
+            await _attemptRepository.DeleteByCategoryIdAsync(id);
             await _categoryRepository.DeleteAsync(id);
+
+            await _notifier.ExamChangedAsync("Kategori silindi", $"\"{name}\" kategorisi ve sınavları silindi.", "fa-solid fa-trash", "#ef4444");
 
             return Json(new { success = true, message = $"\"{name}\" kategorisi silindi." });
         }

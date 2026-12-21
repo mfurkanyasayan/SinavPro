@@ -20,6 +20,7 @@ namespace SinavPro.ViewModels
 
         [Display(Name = "İkon (FontAwesome)")]
         [Required(ErrorMessage = "İkon Sınıfı Giriniz!")]
+        [StringLength(60, ErrorMessage = "En fazla 60 karakter girilebilir.")]
         public string IconClass { get; set; } = "fas fa-folder";
 
         // Sadece listeleme için (formdan gelmez)

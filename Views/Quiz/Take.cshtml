@@ -1,0 +1,115 @@
+@model ExamTakeModel
+@{
+    Layout = "_PublicLayout";
+    ViewData["Title"] = Model.Title + " · Sınav";
+}
+
+<div id="quizRoot" data-remaining="@Model.RemainingSeconds" data-attempt="@Model.AttemptId" data-save-url="@Url.Action("SaveAnswer", "Quiz")">
+
+    <div class="qz-top">
+        <div class="container py-2">
+            <div class="d-flex align-items-center justify-content-between gap-3 flex-wrap">
+                <div>
+                    <div class="fw-bold">@Model.Title</div>
+                    <div class="small text-muted"><span class="badge-soft" style="background:@(Model.CategoryColor)22;color:@Model.CategoryColor">@Model.CategoryName</span> · Soru <b id="qzCounter">1 / @Model.Questions.Count</b></div>
+                </div>
+                <div class="d-flex align-items-center gap-2">
+                    <span class="qz-timer" id="qzTimer"><i class="fa-regular fa-clock"></i><span id="qzTimerText">--:--</span></span>
+                    <button type="button" class="btn btn-danger fw-bold js-finish"><i class="fa-solid fa-flag-checkered me-1"></i>Bitir</button>
+                </div>
+            </div>
+            <div class="qz-progress mt-2"><div id="qzProgressBar"></div></div>
+            <div class="small text-muted mt-1"><b id="qzAnswered">0</b> / @Model.Questions.Count soru cevaplandı</div>
+        </div>
+    </div>
+
+    <form id="submitForm" asp-action="Submit" asp-controller="Quiz" method="post">
+        <input type="hidden" name="AttemptId" value="@Model.AttemptId" />
+
+        <div class="container pub-page">
+            <div class="row g-4">
+                <div class="col-lg-8">
+                    @for (var i = 0; i < Model.Questions.Count; i++)
+                    {
+                        var q = Model.Questions[i];
+                        var opts = new[] { ("A", q.OptionA), ("B", q.OptionB), ("C", q.OptionC), ("D", q.OptionD) };
+                        <div class="pub-card qz-question" data-qid="@q.QuestionId">
+                            <div class="pc-body">
+                                <input type="hidden" name="Answers[@i].QuestionId" value="@q.QuestionId" />
+
+                                <div class="d-flex justify-content-between mb-3">
+                                    <span class="badge-soft badge-soft-primary">Soru @q.Order</span>
+                                    <span class="badge-soft badge-soft-secondary">@q.Points puan</span>
+                                </div>
+
+                                <div class="qz-qtext mb-3">@q.Text</div>
+
+                                @if (!string.IsNullOrWhiteSpace(q.ImageUrl))
+                                {
+                                    <div class="mb-3"><img src="@q.ImageUrl" class="qz-img" alt="Soru görseli" /></div>
+                                }
+
+                                @foreach (var (letter, text) in opts)
+                                {
+                                    <label class="qz-opt">
+                                        <input type="radio" name="Answers[@i].SelectedOption" value="@letter" @(q.SelectedOption == letter ? "checked" : "") />
+                                        <span class="letter">@letter</span>
+                                        <span class="txt">@text</span>
+                                    </label>
+                                }
+
+                                <button type="button" class="btn btn-link btn-sm text-muted p-0 js-clear"><i class="fa-solid fa-eraser me-1"></i>Seçimi temizle</button>
+                            </div>
+                        </div>
+                    }
+
+                    <div class="d-flex justify-content-between mt-3">
+                        <button type="button" class="btn btn-soft" id="btnPrev"><i class="fa-solid fa-arrow-left me-2"></i>Önceki</button>
+                        <button type="button" class="btn btn-primary" id="btnNext">Sonraki<i class="fa-solid fa-arrow-right ms-2"></i></button>
+                        <button type="button" class="btn btn-danger d-none js-finish" id="btnFinishInline"><i class="fa-solid fa-flag-checkered me-2"></i>Sınavı Bitir</button>
+                    </div>
+                </div>
+
+                <div class="col-lg-4">
+                    <div class="pub-card qz-side">
+                        <div class="pc-head">Soru Paleti</div>
+                        <div class="pc-body">
+                            <div class="qz-pal-grid">
+                                @for (var i = 0; i < Model.Questions.Count; i++)
+                                {
+                                    <button type="button" class="qz-pal" title="Soru @(i + 1)">@(i + 1)</button>
+                                }
+                            </div>
+                            <div class="qz-legend mt-3">
+                                <span><i style="background:#dcfce7;border-color:#22c55e"></i>Cevaplı</span>
+                                <span><i></i>Boş</span>
+                                <span><i style="border-color:#6366f1"></i>Şu an</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </form>
+
+    <div class="modal fade" id="finishModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content" style="border-radius:18px">
+                <div class="modal-body text-center p-4">
+                    <div class="mb-3 text-warning" style="font-size:2.5rem"><i class="fa-solid fa-circle-question"></i></div>
+                    <h4 class="fw-bold">Sınavı bitirmek istiyor musunuz?</h4>
+                    <p class="text-muted mb-1"><b id="mAnswered">0</b> soru cevaplı, <b id="mBlank" class="text-danger">0</b> soru boş.</p>
+                    <p class="small text-muted">Bitirdikten sonra cevaplarınızı değiştiremezsiniz.</p>
+                    <div class="d-flex gap-2 justify-content-center mt-3">
+                        <button type="button" class="btn btn-soft px-4" data-bs-dismiss="modal">Geri dön</button>
+                        <button type="button" class="btn btn-danger px-4" id="btnConfirmFinish"><i class="fa-solid fa-check me-2"></i>Evet, bitir</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<form id="af" class="d-none">@Html.AntiForgeryToken()</form>
+
+@section Scripts { <script src="~/js/quiz.js" asp-append-version="true"></script> }

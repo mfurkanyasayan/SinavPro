@@ -4,8 +4,8 @@ namespace SinavPro.ViewModels
 {
     public class LoginModel
     {
-        [Display(Name = "Kullanıcı Adı")]
-        [Required(ErrorMessage = "Kullanıcı Adı Giriniz!")]
+        [Display(Name = "Kullanıcı Adı veya E-Posta")]
+        [Required(ErrorMessage = "Kullanıcı Adı veya E-Posta Giriniz!")]
         public string UserName { get; set; } = string.Empty;
 
         [Display(Name = "Parola")]

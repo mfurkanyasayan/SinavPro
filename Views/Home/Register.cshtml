@@ -1,4 +1,4 @@
-@model RegisterViewModel
+@model RegisterModel
 @{
     Layout = null;
 }
@@ -25,7 +25,7 @@
                 <p>Ücretsiz hesap oluştur, yayındaki sınavları keşfet ve kendini test etmeye başla.</p>
 
                 <div class="feat"><i class="fa-solid fa-user-check"></i><div><b>Hızlı Kayıt</b><small>Sadece birkaç bilgi yeterli</small></div></div>
-                <div class="feat"><i class="fa-solid fa-shield-halved"></i><div><b>Güvenli Şifreleme</b><small>Şifren hashlenerek saklanır</small></div></div>
+                <div class="feat"><i class="fa-solid fa-shield-halved"></i><div><b>Güvenli Şifreleme</b><small>ASP.NET Core Identity ile korunur</small></div></div>
                 <div class="feat"><i class="fa-solid fa-layer-group"></i><div><b>Zengin Katalog</b><small>Farklı kategorilerde sınavlar</small></div></div>
             </div>
 
@@ -37,7 +37,7 @@
                 <h2 class="mb-1">Hesap oluştur ✨</h2>
                 <p class="text-secondary mb-4">Bilgilerinizi doldurup kayıt olun.</p>
 
-                <form asp-action="Register" asp-controller="Home" method="post">
+                <form asp-action="Register" asp-controller="Home" method="post" enctype="multipart/form-data">
                     <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2 small"></div>
 
                     <div class="mb-3">
@@ -58,17 +58,25 @@
                         <span asp-validation-for="Email" class="text-danger small"></span>
                     </div>
 
-                    <div class="row g-3 mb-4">
+                    <div class="row g-3 mb-2">
                         <div class="col-md-6">
                             <label asp-for="Password" class="form-label fw-semibold small"></label>
                             <div class="input-ico"><i class="fa-solid fa-lock"></i><input asp-for="Password" type="password" class="form-control" placeholder="••••••" autocomplete="new-password" /></div>
                             <span asp-validation-for="Password" class="text-danger small"></span>
                         </div>
                         <div class="col-md-6">
-                            <label asp-for="ConfirmPassword" class="form-label fw-semibold small"></label>
-                            <div class="input-ico"><i class="fa-solid fa-lock"></i><input asp-for="ConfirmPassword" type="password" class="form-control" placeholder="••••••" autocomplete="new-password" /></div>
-                            <span asp-validation-for="ConfirmPassword" class="text-danger small"></span>
+                            <label asp-for="PasswordConfirm" class="form-label fw-semibold small"></label>
+                            <div class="input-ico"><i class="fa-solid fa-lock"></i><input asp-for="PasswordConfirm" type="password" class="form-control" placeholder="••••••" autocomplete="new-password" /></div>
+                            <span asp-validation-for="PasswordConfirm" class="text-danger small"></span>
                         </div>
+                    </div>
+
+                    <div class="pw-hint mb-3"><i class="fa-solid fa-key me-1"></i>Parola en az <b>6 karakter</b>; <b>büyük harf, küçük harf, rakam</b> ve <b>özel karakter</b> (!, ?, * ...) içermelidir. Örn: <b>Ogrenci123!</b></div>
+
+                    <div class="mb-4">
+                        <label asp-for="PhotoFile" class="form-label fw-semibold small"></label> <span class="text-muted small">(isteğe bağlı · JPG/PNG/GIF/WEBP · en fazla 2 MB)</span>
+                        <input asp-for="PhotoFile" type="file" class="form-control" accept=".jpg,.jpeg,.png,.gif,.webp,image/*" style="padding-left:1rem" />
+                        <span asp-validation-for="PhotoFile" class="text-danger small"></span>
                     </div>
 
                     <button type="submit" class="btn btn-login w-100 mb-3"><i class="fa-solid fa-user-plus me-2"></i>Kayıt Ol</button>

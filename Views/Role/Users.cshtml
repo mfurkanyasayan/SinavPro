@@ -1,0 +1,77 @@
+@model List<UserModel>
+@{
+    ViewData["Title"] = "Kullanıcılar";
+    var currentId = ViewBag.CurrentUserId as string;
+}
+
+<div class="page-head">
+    <div><h2>Kullanıcılar</h2><p>Kullanıcılara rol atayın veya kaldırın; kilitli hesapların kilidini açın.</p></div>
+    <form method="get" class="search-box">
+        <i class="fa-solid fa-magnifying-glass"></i>
+        <input type="text" name="q" value="@ViewBag.Query" class="form-control" placeholder="Ad, kullanıcı adı veya e-posta..." />
+    </form>
+</div>
+
+<div class="sp-card">
+    <div class="table-responsive">
+        <table class="table sp-table">
+            <thead><tr><th>Kullanıcı</th><th>E-Posta</th><th>Roller</th><th>Çözülen</th><th>Durum</th><th class="text-end">İşlemler</th></tr></thead>
+            <tbody>
+                @foreach (var u in Model)
+                {
+                    <tr id="row-@u.Id">
+                        <td>
+                            <div class="d-flex align-items-center gap-3">
+                                <img src="~/userPhotos/@u.PhotoUrl" class="user-thumb" alt="" />
+                                <div><div class="cell-title">@u.FullName @(u.Id == currentId ? Html.Raw("<span class=\"badge-soft badge-soft-primary ms-1\">Siz</span>") : null)</div><div class="cell-sub">@@@u.UserName</div></div>
+                            </div>
+                        </td>
+                        <td class="small">@u.Email</td>
+                        <td>
+                            @foreach (var r in u.Roles)
+                            {
+                                <span class="role-chip @(r == RoleNames.Admin ? "admin" : "")">@r</span>
+                            }
+                            @if (!u.Roles.Any()) { <span class="text-muted small">Rol yok</span> }
+                        </td>
+                        <td><b>@u.AttemptCount</b></td>
+                        <td>
+                            @if (u.IsLocked) { <span class="badge-soft badge-soft-danger lock-badge"><i class="fa-solid fa-lock"></i> Kilitli</span> }
+                            else { <span class="badge-soft badge-soft-success">Aktif</span> }
+                        </td>
+                        <td class="text-end text-nowrap">
+                            @if (u.IsLocked)
+                            {
+                                <button type="button" class="btn btn-soft btn-icon js-unlock" title="Kilidi aç" data-id="@u.Id" data-url="@Url.Action("Unlock")"><i class="fa-solid fa-lock-open"></i></button>
+                            }
+                            <a asp-action="Assign" asp-route-id="@u.Id" class="btn btn-soft btn-sm"><i class="fa-solid fa-user-gear me-1"></i>Rolleri Düzenle</a>
+                        </td>
+                    </tr>
+                }
+                @if (!Model.Any())
+                {
+                    <tr><td colspan="6"><div class="empty-state"><i class="fa-regular fa-folder-open"></i>Kullanıcı bulunamadı.</div></td></tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        $(document).on('click', '.js-unlock', function () {
+            var $b = $(this);
+            $b.prop('disabled', true);
+            $.ajax({ url: $b.data('url'), type: 'POST', data: { id: $b.data('id') }, headers: { 'RequestVerificationToken': $('#af input[name="__RequestVerificationToken"]').val() } })
+                .done(function (res) {
+                    if (res && res.success) {
+                        var $tr = $b.closest('tr');
+                        $tr.find('.lock-badge').removeClass('badge-soft-danger').addClass('badge-soft-success').html('Aktif');
+                        $b.remove();
+                        toast('success', res.message);
+                    } else { $b.prop('disabled', false); toast('error', (res && res.message) || 'İşlem başarısız.'); }
+                })
+                .fail(function () { $b.prop('disabled', false); toast('error', 'İşlem sırasında bir hata oluştu.'); });
+        });
+    </script>
+}

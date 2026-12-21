@@ -22,7 +22,7 @@
 
             <div class="brand-hero">
                 <h1>Sınavlarınızı <span>akıllıca</span> yönetin.</h1>
-                <p>Kategoriler, sınavlar ve soru bankasını tek bir modern panelden oluşturun, yayınlayın ve takip edin.</p>
+                <p>Sınavları çözün, sonuçlarınızı takip edin; yöneticiler için canlı yönetim paneli.</p>
 
                 <div class="feat"><i class="fa-solid fa-layer-group"></i><div><b>Kategori & Sınav Yönetimi</b><small>Renkli kategoriler, canlı sınav önizlemesi</small></div></div>
                 <div class="feat"><i class="fa-solid fa-bolt"></i><div><b>Tek Tıkla İşlemler</b><small>Yayına al, kopyala, anında ara</small></div></div>
@@ -35,16 +35,17 @@
         <section class="login-form-side">
             <div class="login-box">
                 <h2 class="mb-1">Tekrar hoş geldiniz 👋</h2>
-                <p class="text-secondary mb-4">Yönetim paneline erişmek için giriş yapın.</p>
+                <p class="text-secondary mb-4">Hesabınıza kullanıcı adı <b>veya</b> e-posta adresinizle giriş yapın.</p>
 
                 <form asp-action="Login" asp-controller="Home" method="post">
+                    <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2 small"></div>
                     <input type="hidden" name="returnUrl" value="@ViewData["ReturnUrl"]" />
 
                     <div class="mb-3">
                         <label asp-for="UserName" class="form-label fw-semibold small"></label>
                         <div class="input-ico">
                             <i class="fa-regular fa-user"></i>
-                            <input asp-for="UserName" class="form-control" placeholder="admin" autofocus autocomplete="username" />
+                            <input asp-for="UserName" class="form-control" placeholder="kullanici_adi veya ornek@mail.com" autofocus autocomplete="username" />
                         </div>
                         <span asp-validation-for="UserName" class="text-danger small"></span>
                     </div>
@@ -68,7 +69,7 @@
 
                 <div class="text-center small mb-3">Hesabınız yok mu? <a asp-action="Register" class="fw-semibold">Kayıt Ol</a> · <a asp-action="Index" class="text-secondary">Ana sayfa</a></div>
 
-                <div class="demo-box"><i class="fa-solid fa-circle-info me-1"></i> Demo yönetici: <b>admin</b> / <b>123456</b></div>
+                <div class="demo-box"><i class="fa-solid fa-circle-info me-1"></i> Demo: <b>admin</b> / <b>Admin123!</b> · <b>ogrenci</b> / <b>Ogrenci123!</b><br /><span class="opacity-75">3 hatalı denemeden sonra hesap 3 dakika kilitlenir.</span></div>
             </div>
         </section>
     </div>

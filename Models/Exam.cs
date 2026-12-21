@@ -14,5 +14,6 @@ namespace SinavPro.Models
         public Category? Category { get; set; }
 
         public ICollection<Question> Questions { get; set; } = new List<Question>();
+        public ICollection<ExamAttempt> Attempts { get; set; } = new List<ExamAttempt>();
     }
 }

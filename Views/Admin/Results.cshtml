@@ -1,0 +1,91 @@
+@model AdminResultsModel
+@{
+    ViewData["Title"] = "Sınav Sonuçları";
+}
+
+<div class="page-head">
+    <div><h2>Sınav Sonuçları</h2><p>Tüm öğrencilerin tamamlanan sınav sonuçlarına ait özet ve detaylar.</p></div>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-6 col-xl-3"><div class="sp-card mini-stat"><div class="ico" style="background:#eef2ff;color:#6366f1"><i class="fa-solid fa-clipboard-check"></i></div><div><div class="v">@Model.TotalAttempts</div><div class="l">Toplam Deneme</div></div></div></div>
+    <div class="col-6 col-xl-3"><div class="sp-card mini-stat"><div class="ico" style="background:#ecfdf5;color:#10b981"><i class="fa-solid fa-circle-check"></i></div><div><div class="v">@Model.PassedAttempts</div><div class="l">Geçen</div></div></div></div>
+    <div class="col-6 col-xl-3"><div class="sp-card mini-stat"><div class="ico" style="background:#fef2f2;color:#ef4444"><i class="fa-solid fa-circle-xmark"></i></div><div><div class="v">@Model.FailedAttempts</div><div class="l">Kalan</div></div></div></div>
+    <div class="col-6 col-xl-3"><div class="sp-card mini-stat"><div class="ico" style="background:#fffbeb;color:#f59e0b"><i class="fa-solid fa-chart-line"></i></div><div><div class="v">@Model.AverageScore</div><div class="l">Ortalama Puan (%@Model.PassRate geçme)</div></div></div></div>
+</div>
+
+<div class="sp-card mb-4">
+    <div class="sp-card-head"><h5>Sınav Bazlı Özet</h5></div>
+    <div class="table-responsive">
+        <table class="table sp-table">
+            <thead><tr><th>Sınav</th><th>Kategori</th><th>Deneme</th><th>Ort. Puan</th><th style="min-width:180px">Başarı Oranı</th></tr></thead>
+            <tbody>
+                @foreach (var s in Model.ExamStats)
+                {
+                    <tr>
+                        <td class="cell-title">@s.Title</td>
+                        <td><span class="badge-soft" style="background:@(s.CategoryColor)22;color:@s.CategoryColor">@s.CategoryName</span></td>
+                        <td><b>@s.AttemptCount</b></td>
+                        <td><b>@s.AverageScore</b></td>
+                        <td>
+                            <div class="d-flex align-items-center gap-2">
+                                <div class="progress-thin flex-grow-1"><div class="progress-bar bg-success rounded-pill" style="width:@(s.PassRate)%;height:8px"></div></div>
+                                <span class="small fw-bold">%@s.PassRate</span>
+                            </div>
+                        </td>
+                    </tr>
+                }
+                @if (!Model.ExamStats.Any())
+                {
+                    <tr><td colspan="5"><div class="empty-state"><i class="fa-regular fa-folder-open"></i>Henüz tamamlanmış sınav yok.</div></td></tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="sp-card">
+    <div class="sp-card-head">
+        <h5>Tüm Denemeler</h5>
+        <form method="get" class="d-flex gap-2 flex-wrap">
+            <div class="search-box"><i class="fa-solid fa-magnifying-glass"></i><input type="text" name="q" value="@Model.Search" class="form-control form-control-sm" placeholder="Öğrenci veya sınav ara..." /></div>
+            <select name="examId" class="form-select form-select-sm" style="width:auto">
+                <option value="">Tüm sınavlar</option>
+                @foreach (var o in Model.ExamOptions)
+                {
+                    <option value="@o.ExamId" selected="@(Model.ExamId == o.ExamId)">@o.Title</option>
+                }
+            </select>
+            <select name="status" class="form-select form-select-sm" style="width:auto">
+                <option value="">Tümü</option>
+                <option value="passed" selected="@(Model.Status == "passed")">Geçenler</option>
+                <option value="failed" selected="@(Model.Status == "failed")">Kalanlar</option>
+            </select>
+            <button type="submit" class="btn btn-primary btn-sm"><i class="fa-solid fa-filter me-1"></i>Filtrele</button>
+            <a asp-action="Results" class="btn btn-soft btn-sm">Temizle</a>
+        </form>
+    </div>
+    <div class="table-responsive">
+        <table class="table sp-table">
+            <thead><tr><th>Öğrenci</th><th>Sınav</th><th>Bitiş</th><th>Puan</th><th>D / Y / B</th><th>Sonuç</th><th class="text-end"></th></tr></thead>
+            <tbody>
+                @foreach (var a in Model.Attempts)
+                {
+                    <tr>
+                        <td><div class="cell-title">@a.UserFullName</div><div class="cell-sub">@@@a.UserName</div></td>
+                        <td>@a.ExamTitle</td>
+                        <td class="small text-muted">@(a.FinishedAt?.ToString("dd.MM.yyyy HH:mm"))</td>
+                        <td><span class="score-pill @(a.IsPassed ? "badge-soft-success" : "badge-soft-danger")">@a.Score</span></td>
+                        <td class="small">@a.CorrectCount / @a.WrongCount / @a.EmptyCount</td>
+                        <td>@if (a.IsPassed) { <span class="badge-soft badge-soft-success">Geçti</span> } else { <span class="badge-soft badge-soft-danger">Kaldı</span> }</td>
+                        <td class="text-end"><a asp-controller="Quiz" asp-action="Result" asp-route-id="@a.AttemptId" class="btn btn-soft btn-sm"><i class="fa-solid fa-eye me-1"></i>Detay</a></td>
+                    </tr>
+                }
+                @if (!Model.Attempts.Any())
+                {
+                    <tr><td colspan="7"><div class="empty-state"><i class="fa-regular fa-folder-open"></i>Kayıt bulunamadı.</div></td></tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

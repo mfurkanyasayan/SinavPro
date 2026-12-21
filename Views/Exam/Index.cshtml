@@ -51,7 +51,7 @@
                             <a asp-action="Edit" asp-route-id="@e.Id" class="btn btn-soft btn-icon" title="Düzenle"><i class="fa-solid fa-pen"></i></a>
                             <button type="button" class="btn btn-soft btn-icon text-danger js-delete" title="Sil"
                                     data-id="@e.Id" data-name="@e.Title" data-url="@Url.Action("Delete")"
-                                    data-warning="@(e.QuestionCount > 0 ? $"Sınava ait {e.QuestionCount} soru da silinecek!" : "")">
+                                    data-warning="@(e.QuestionCount > 0 ? $"Sınava ait {e.QuestionCount} soru ve varsa öğrenci sonuçları da silinecek!" : "")">
                                 <i class="fa-solid fa-trash"></i>
                             </button>
                         </td>

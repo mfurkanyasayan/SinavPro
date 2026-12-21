@@ -9,7 +9,7 @@ using SinavPro.ViewModels;
 
 namespace SinavPro.Controllers
 {
-    [Authorize(Roles = "Admin")]
+    [Authorize(Roles = RoleNames.Admin)]
     public class QuestionController : Controller
     {
         private static readonly string[] AllowedExtensions = { ".jpg", ".jpeg", ".png", ".gif", ".webp" };
@@ -17,15 +17,17 @@ namespace SinavPro.Controllers
 
         private readonly QuestionRepository _questionRepository;
         private readonly ExamRepository _examRepository;
+        private readonly UserAnswerRepository _answerRepository;
         private readonly IMapper _mapper;
         private readonly INotyfService _notyf;
         private readonly IWebHostEnvironment _env;
 
         public QuestionController(QuestionRepository questionRepository, ExamRepository examRepository,
-            IMapper mapper, INotyfService notyf, IWebHostEnvironment env)
+            UserAnswerRepository answerRepository, IMapper mapper, INotyfService notyf, IWebHostEnvironment env)
         {
             _questionRepository = questionRepository;
             _examRepository = examRepository;
+            _answerRepository = answerRepository;
             _mapper = mapper;
             _notyf = notyf;
             _env = env;
@@ -188,6 +190,9 @@ namespace SinavPro.Controllers
                 return Json(new { success = false, message = "Soru bulunamadı." });
 
             var imageUrl = question.ImageUrl;
+
+            // Question -> UserAnswer ilişkisi NoAction: önce bu soruya verilmiş cevaplar temizlenir (FK hatası olmaz)
+            await _answerRepository.DeleteByQuestionIdAsync(id);
             await _questionRepository.DeleteAsync(id);
             await DeleteImageIfUnusedAsync(imageUrl, id);
 

@@ -1,46 +1,65 @@
-using System.Security.Claims;
 using AspNetCoreHero.ToastNotification.Abstractions;
 using AutoMapper;
-using Microsoft.AspNetCore.Authentication;
-using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
-using SinavPro.Helpers;
+using Microsoft.EntityFrameworkCore;
 using SinavPro.Models;
 using SinavPro.Repositories;
+using SinavPro.Services;
 using SinavPro.ViewModels;
 
 namespace SinavPro.Controllers
 {
     public class HomeController : Controller
     {
-        private readonly UserRepository _userRepository;
+        private readonly SignInManager<AppUser> _signInManager;
+        private readonly UserManager<AppUser> _userManager;
         private readonly ExamRepository _examRepository;
+        private readonly PhotoService _photoService;
+        private readonly AdminNotifier _notifier;
         private readonly IMapper _mapper;
         private readonly INotyfService _notyf;
 
-        public HomeController(UserRepository userRepository, ExamRepository examRepository,
+        public HomeController(SignInManager<AppUser> signInManager, UserManager<AppUser> userManager,
+            ExamRepository examRepository, PhotoService photoService, AdminNotifier notifier,
             IMapper mapper, INotyfService notyf)
         {
-            _userRepository = userRepository;
+            _signInManager = signInManager;
+            _userManager = userManager;
             _examRepository = examRepository;
+            _photoService = photoService;
+            _notifier = notifier;
             _mapper = mapper;
             _notyf = notyf;
         }
 
         // ---------- GENEL ARAYÜZ (Vitrin) ----------
         [AllowAnonymous]
-        public async Task<IActionResult> Index()
+        public async Task<IActionResult> Index(int? categoryId, string? q)
         {
-            var exams = await _examRepository.GetAllWithDetailsAsync();
-
-            // Sadece yayında + aktif sınavlar (kategorisi de aktif olmalı)
-            var published = exams
-                .Where(e => e.IsPublished && e.IsActive && e.Category != null && e.Category.IsActive)
-                .OrderByDescending(e => e.Created)
+            // Sadece yayında + aktif kategori + en az 1 sorusu olan sınavlar
+            var exams = await _examRepository.GetPublishedAsync();
+            var visible = exams
+                .Where(e => e.Category != null && e.Category.IsActive && e.Questions.Any(x => x.IsActive))
                 .ToList();
 
-            return View(_mapper.Map<List<ExamModel>>(published));
+            var categories = _mapper.Map<List<CategoryModel>>(
+                visible.Select(e => e.Category!).DistinctBy(c => c.Id).OrderBy(c => c.Name).ToList());
+            foreach (var c in categories)
+                c.ExamCount = visible.Count(e => e.CategoryId == c.Id);
+
+            var model = new HomeIndexModel
+            {
+                Categories = categories,
+                Exams = _mapper.Map<List<ExamModel>>(visible),
+                SelectedCategoryId = categoryId,
+                Search = q,
+                TotalExams = visible.Count,
+                TotalQuestions = visible.Sum(e => e.Questions.Count),
+                TotalUsers = await _userManager.Users.CountAsync()
+            };
+            return View(model);
         }
 
         // ---------- GİRİŞ ----------
@@ -49,7 +68,7 @@ namespace SinavPro.Controllers
         public IActionResult Login(string? returnUrl = null)
         {
             if (User.Identity?.IsAuthenticated == true)
-                return RedirectByRole(User.IsInRole(AppRoles.Admin) ? AppRoles.Admin : AppRoles.User);
+                return RedirectByRole(User.IsInRole(RoleNames.Admin));
 
             ViewData["ReturnUrl"] = returnUrl;
             return View(new LoginModel());
@@ -65,42 +84,55 @@ namespace SinavPro.Controllers
             if (!ModelState.IsValid)
                 return View(model);
 
-            var hashedpass = PasswordHelper.MD5Hash(model.Password);
-            var user = await _userRepository.LoginAsync(model.UserName, hashedpass);
+            // Kullanıcı adı VEYA e-posta ile giriş
+            var login = model.UserName.Trim();
+            var user = login.Contains('@')
+                ? await _userManager.FindByEmailAsync(login)
+                : await _userManager.FindByNameAsync(login);
 
             if (user == null)
             {
-                _notyf.Error("Kullanıcı Adı veya Parola Geçersizdir!");
+                ModelState.AddModelError(string.Empty, "Kullanıcı adı / e-posta veya parola hatalı!");
+                _notyf.Error("Kullanıcı adı / e-posta veya parola hatalı!");
                 return View(model);
             }
 
-            var claims = new List<Claim>
+            // lockoutOnFailure: true -> 3 hatalı denemede hesap 3 dakika kilitlenir
+            var result = await _signInManager.PasswordSignInAsync(user, model.Password, model.KeepMe, lockoutOnFailure: true);
+
+            if (result.Succeeded)
             {
-                new Claim(ClaimTypes.Name, user.FullName),
-                new Claim(ClaimTypes.NameIdentifier, user.Id.ToString()),
-                new Claim(ClaimTypes.Role, user.Role),
-                new Claim("UserName", user.UserName),
-                new Claim("PhotoUrl", user.PhotoUrl ?? "no-img.png")
-            };
+                _notyf.Success($"Hoş geldiniz, {user.FullName}!");
 
-            var identity = new ClaimsIdentity(claims, CookieAuthenticationDefaults.AuthenticationScheme);
-            var principal = new ClaimsPrincipal(identity);
+                if (!string.IsNullOrEmpty(returnUrl) && Url.IsLocalUrl(returnUrl))
+                    return Redirect(returnUrl);
 
-            var props = new AuthenticationProperties
+                return RedirectByRole(await _userManager.IsInRoleAsync(user, RoleNames.Admin));
+            }
+
+            if (result.IsLockedOut)
             {
-                IsPersistent = model.KeepMe,
-                ExpiresUtc = model.KeepMe ? DateTimeOffset.UtcNow.AddDays(7) : null
-            };
+                var end = await _userManager.GetLockoutEndDateAsync(user);
+                var remaining = end.HasValue ? end.Value - DateTimeOffset.UtcNow : TimeSpan.FromMinutes(3);
+                var minutes = Math.Max(1, (int)Math.Ceiling(remaining.TotalMinutes));
+                var msg = $"Çok fazla hatalı deneme yaptınız. Hesabınız yaklaşık {minutes} dakika kilitlendi, lütfen daha sonra tekrar deneyin.";
+                ModelState.AddModelError(string.Empty, msg);
+                _notyf.Warning(msg);
+                return View(model);
+            }
 
-            await HttpContext.SignInAsync(CookieAuthenticationDefaults.AuthenticationScheme, principal, props);
+            if (result.IsNotAllowed)
+            {
+                ModelState.AddModelError(string.Empty, "Bu hesapla giriş yapılmasına izin verilmiyor.");
+                return View(model);
+            }
 
-            _notyf.Success($"Hoş geldiniz, {user.FullName}!");
-
-            if (!string.IsNullOrEmpty(returnUrl) && Url.IsLocalUrl(returnUrl))
-                return Redirect(returnUrl);
-
-            // Admin -> /Admin/Index , User -> /Home/Index
-            return RedirectByRole(user.Role);
+            var max = _userManager.Options.Lockout.MaxFailedAccessAttempts;
+            var left = Math.Max(0, max - await _userManager.GetAccessFailedCountAsync(user));
+            var failMsg = $"Kullanıcı adı / e-posta veya parola hatalı! Kalan deneme hakkı: {left}";
+            ModelState.AddModelError(string.Empty, failMsg);
+            _notyf.Error(failMsg);
+            return View(model);
         }
 
         // ---------- ÜYELİK (REGISTER) ----------
@@ -109,79 +141,82 @@ namespace SinavPro.Controllers
         public IActionResult Register()
         {
             if (User.Identity?.IsAuthenticated == true)
-                return RedirectByRole(User.IsInRole(AppRoles.Admin) ? AppRoles.Admin : AppRoles.User);
+                return RedirectByRole(User.IsInRole(RoleNames.Admin));
 
-            return View(new RegisterViewModel());
+            return View(new RegisterModel());
         }
 
         [AllowAnonymous]
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Register(RegisterViewModel model)
+        public async Task<IActionResult> Register(RegisterModel model)
         {
+            var photoError = _photoService.Validate(model.PhotoFile);
+            if (photoError != null)
+                ModelState.AddModelError(nameof(model.PhotoFile), photoError);
+
             if (!ModelState.IsValid)
                 return View(model);
 
-            var userName = model.UserName.Trim();
-            var email = model.Email.Trim();
-
-            if (await _userRepository.GetByUserNameAsync(userName) != null)
-            {
-                ModelState.AddModelError(nameof(model.UserName), "Bu Kullanıcı Adı kullanılıyor!");
-                _notyf.Error("Girilen Kullanıcı Adı Kayıtlıdır!");
-                return View(model);
-            }
-
-            if (await _userRepository.GetByEmailAsync(email) != null)
-            {
-                ModelState.AddModelError(nameof(model.Email), "Bu E-posta Adresi kayıtlı!");
-                _notyf.Error("Girilen E-Posta Adresi Kayıtlıdır!");
-                return View(model);
-            }
-
-            var user = _mapper.Map<User>(model);
+            var user = _mapper.Map<AppUser>(model);
             user.FullName = model.FullName.Trim();
-            user.UserName = userName;
-            user.Email = email;
-            user.Password = PasswordHelper.MD5Hash(model.Password);   // MD5 + Salt
-            user.Role = AppRoles.User;                                 // varsayılan rol
-            user.PhotoUrl = "no-img.png";
-            user.IsActive = true;
+            user.UserName = model.UserName.Trim();
+            user.Email = model.Email.Trim();
+            user.PhotoUrl = PhotoService.DefaultPhoto;
             user.Created = DateTime.Now;
-            user.Updated = DateTime.Now;
 
-            await _userRepository.AddAsync(user);
+            var result = await _userManager.CreateAsync(user, model.Password);
+            if (!result.Succeeded)
+            {
+                foreach (var error in result.Errors)
+                    ModelState.AddModelError(string.Empty, error.Description);
+                _notyf.Error("Kayıt oluşturulamadı. Lütfen hataları düzeltin.");
+                return View(model);
+            }
+
+            // Varsayılan rol: "User"
+            var roleResult = await _userManager.AddToRoleAsync(user, RoleNames.User);
+            if (!roleResult.Succeeded)
+            {
+                await _userManager.DeleteAsync(user);
+                ModelState.AddModelError(string.Empty, "Rol atanamadı, kayıt iptal edildi. Lütfen yöneticiye başvurun.");
+                return View(model);
+            }
+
+            if (model.PhotoFile != null && model.PhotoFile.Length > 0)
+            {
+                user.PhotoUrl = await _photoService.SaveAsync(model.PhotoFile);
+                await _userManager.UpdateAsync(user);
+            }
+
+            await _notifier.UserRegisteredAsync(user);
 
             _notyf.Success("Kaydınız oluşturuldu. Şimdi giriş yapabilirsiniz.");
-            return RedirectToAction("Login");
+            return RedirectToAction(nameof(Login));
         }
 
         // ---------- ÇIKIŞ / YETKİ / HATA ----------
-        [AllowAnonymous]
+        [HttpPost]
+        [ValidateAntiForgeryToken]
         public async Task<IActionResult> Logout()
         {
-            await HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
+            await _signInManager.SignOutAsync();
             _notyf.Information("Oturum kapatıldı.");
-            return RedirectToAction("Login");
+            return RedirectToAction(nameof(Login));
         }
+
+        // Adres çubuğundan /Home/Logout açılırsa oturumu kapatmadan ana sayfaya yönlendir
+        [HttpGet]
+        [ActionName("Logout")]
+        public IActionResult LogoutGet() => RedirectToAction(nameof(Index));
 
         [AllowAnonymous]
-        public IActionResult AccessDenied()
-        {
-            return View();
-        }
+        public IActionResult AccessDenied() => View();
 
         [AllowAnonymous]
-        public IActionResult Error()
-        {
-            return View();
-        }
+        public IActionResult Error() => View();
 
-        private IActionResult RedirectByRole(string role)
-        {
-            return role == AppRoles.Admin
-                ? RedirectToAction("Index", "Admin")
-                : RedirectToAction("Index", "Home");
-        }
+        private IActionResult RedirectByRole(bool isAdmin) =>
+            isAdmin ? RedirectToAction("Index", "Admin") : RedirectToAction("Index", "Home");
     }
 }

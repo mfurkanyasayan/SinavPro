@@ -18,19 +18,19 @@
     <div class="col-12 col-md-6 col-xl-3">
         <div class="sp-card kpi indigo">
             <div class="kpi-icon"><i class="fa-solid fa-file-circle-check"></i></div>
-            <div><div class="kpi-label">Toplam Sınav</div><div class="kpi-value">@Model.TotalExams</div><div class="kpi-foot">@Model.DraftExams taslak sınav</div></div>
+            <div><div class="kpi-label">Toplam Sınav</div><div class="kpi-value" data-stat="totalExams">@Model.TotalExams</div><div class="kpi-foot"><span data-stat="draftExams">@Model.DraftExams</span> taslak sınav</div></div>
         </div>
     </div>
     <div class="col-12 col-md-6 col-xl-3">
         <div class="sp-card kpi emerald">
             <div class="kpi-icon"><i class="fa-solid fa-circle-question"></i></div>
-            <div><div class="kpi-label">Toplam Soru</div><div class="kpi-value">@Model.TotalQuestions</div><div class="kpi-foot">Soru bankasında</div></div>
+            <div><div class="kpi-label">Toplam Soru</div><div class="kpi-value" data-stat="totalQuestions">@Model.TotalQuestions</div><div class="kpi-foot">Soru bankasında</div></div>
         </div>
     </div>
     <div class="col-12 col-md-6 col-xl-3">
         <div class="sp-card kpi amber">
             <div class="kpi-icon"><i class="fa-solid fa-layer-group"></i></div>
-            <div><div class="kpi-label">Aktif Kategori</div><div class="kpi-value">@Model.TotalCategories</div><div class="kpi-foot">@Model.TotalUsers aktif kullanıcı</div></div>
+            <div><div class="kpi-label">Aktif Kategori</div><div class="kpi-value" data-stat="totalCategories">@Model.TotalCategories</div><div class="kpi-foot"><span data-stat="totalUsers">@Model.TotalUsers</span> kayıtlı kullanıcı</div></div>
         </div>
     </div>
     <div class="col-12 col-md-6 col-xl-3">
@@ -38,10 +38,27 @@
             <div class="kpi-icon"><i class="fa-solid fa-rocket"></i></div>
             <div class="flex-grow-1">
                 <div class="kpi-label">Yayındaki Sınav Oranı</div>
-                <div class="kpi-value">%@ratio</div>
-                <div class="progress-thin mt-1"><div class="progress-bar bg-danger rounded-pill" style="width:@(ratio)%;height:8px"></div></div>
+                <div class="kpi-value">%<span data-stat="publishRatio">@ratio</span></div>
+                <div class="progress-thin mt-1"><div class="progress-bar bg-danger rounded-pill" id="ratioBar" style="width:@(ratio)%;height:8px;transition:width .5s"></div></div>
             </div>
         </div>
+    </div>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-md-4">
+        <div class="sp-card mini-stat"><div class="ico" style="background:#eef2ff;color:#6366f1"><i class="fa-solid fa-square-poll-vertical"></i></div>
+            <div><div class="v" data-stat="totalAttempts">@Model.TotalAttempts</div><div class="l">Tamamlanan Deneme</div></div>
+            <a asp-action="Results" class="btn btn-soft btn-sm ms-auto">Sonuçlar</a></div>
+    </div>
+    <div class="col-md-4">
+        <div class="sp-card mini-stat"><div class="ico" style="background:#ecfdf5;color:#10b981"><i class="fa-solid fa-circle-check"></i></div>
+            <div><div class="v">%<span data-stat="passRate">@(Model.TotalAttempts == 0 ? 0 : (int)Math.Round(Model.PassedAttempts * 100.0 / Model.TotalAttempts))</span></div><div class="l">Başarı (Geçme) Oranı</div></div></div>
+    </div>
+    <div class="col-md-4">
+        <div class="sp-card mini-stat"><div class="ico" style="background:#fff1f2;color:#f43f5e"><i class="fa-solid fa-users"></i></div>
+            <div><div class="v" data-stat="totalUsers">@Model.TotalUsers</div><div class="l">Toplam Kullanıcı</div></div>
+            <a asp-controller="Role" asp-action="Users" class="btn btn-soft btn-sm ms-auto">Yönet</a></div>
     </div>
 </div>
 
@@ -103,6 +120,32 @@
                     </tbody>
                 </table>
             </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-3 mt-1">
+    <div class="col-12">
+        <div class="sp-card">
+            <div class="sp-card-head">
+                <h5><i class="fa-solid fa-bolt text-warning me-2"></i>Son Aktiviteler <span class="badge-soft badge-soft-success ms-2">Canlı</span></h5>
+                <span class="small text-muted">Yeni kayıt, sınav tamamlama, sınav oluşturma/yayınlama olayları anında düşer.</span>
+            </div>
+            <ul class="feed" id="activityFeed">
+                @foreach (var a in Model.RecentAttempts)
+                {
+                    var c = a.IsPassed ? "#10b981" : "#ef4444";
+                    <li>
+                        <div class="f-ico" style="background:@(c)22;color:@c"><i class="fa-solid fa-flag-checkered"></i></div>
+                        <div class="flex-grow-1"><div class="f-title">Sınav tamamlandı</div><div class="f-msg">@a.UserFullName, "@a.ExamTitle" sınavını %@a.Score ile bitirdi (@(a.IsPassed ? "Geçti" : "Kaldı")).</div></div>
+                        <div class="f-time">@(a.FinishedAt?.ToString("dd.MM HH:mm"))</div>
+                    </li>
+                }
+                @if (!Model.RecentAttempts.Any())
+                {
+                    <li id="feedEmpty"><div class="empty-state w-100 py-3"><i class="fa-regular fa-bell"></i>Henüz aktivite yok. Olaylar burada canlı görünecek.</div></li>
+                }
+            </ul>
         </div>
     </div>
 </div>

@@ -1,0 +1,97 @@
+@model QuizDetailModel
+@{
+    Layout = "_PublicLayout";
+    var e = Model.Exam;
+    ViewData["Title"] = e.Title;
+    var loggedIn = User.Identity?.IsAuthenticated == true;
+    string DiffClass(string d) => d switch { "Kolay" => "success", "Orta" => "warning", "Zor" => "danger", _ => "secondary" };
+}
+
+<div class="container pub-page">
+    <nav class="small mb-3"><a asp-controller="Home" asp-action="Index" class="text-decoration-none"><i class="fa-solid fa-arrow-left me-1"></i>Sınav kataloğuna dön</a></nav>
+
+    <div class="detail-hero mb-4" style="background:linear-gradient(135deg, @e.CategoryColor, #0f172a)">
+        <span class="badge-soft" style="background:rgba(255,255,255,.18);color:#fff"><i class="@e.CategoryIcon"></i> @e.CategoryName</span>
+        <span class="badge-soft badge-soft-@DiffClass(e.Difficulty) ms-1">@e.Difficulty</span>
+        <h1 class="mt-3 mb-2">@e.Title</h1>
+        <p class="mb-0 opacity-75">@(string.IsNullOrWhiteSpace(e.Description) ? "Bu sınav için açıklama eklenmemiş." : e.Description)</p>
+    </div>
+
+    <div class="row g-4">
+        <div class="col-lg-8">
+            <div class="row g-3 mb-4">
+                <div class="col-6 col-md-3"><div class="info-tile"><b>@e.QuestionCount</b><small>Soru</small></div></div>
+                <div class="col-6 col-md-3"><div class="info-tile"><b>@e.DurationMinutes dk</b><small>Süre</small></div></div>
+                <div class="col-6 col-md-3"><div class="info-tile"><b>@e.PassingScore</b><small>Geçme Notu</small></div></div>
+                <div class="col-6 col-md-3"><div class="info-tile"><b>@Model.TotalPoints</b><small>Toplam Puan</small></div></div>
+            </div>
+
+            <div class="pub-card mb-4">
+                <div class="pc-head"><span><i class="fa-solid fa-list-check me-2 text-primary"></i>Sınav Kuralları</span></div>
+                <div class="pc-body">
+                    <div class="rule-item"><i class="fa-regular fa-clock"></i><div>Süre <b>@e.DurationMinutes dakikadır</b>. Başladığınız anda geri sayım başlar; süre dolunca sınav <b>otomatik gönderilir</b>.</div></div>
+                    <div class="rule-item"><i class="fa-solid fa-circle-dot"></i><div>Her soru çoktan seçmelidir (A-D) ve tek doğru cevabı vardır. Boş bırakabilirsiniz.</div></div>
+                    <div class="rule-item"><i class="fa-solid fa-bullseye"></i><div>Puanınız 100 üzerinden hesaplanır; <b>@e.PassingScore ve üzeri</b> alırsanız geçersiniz.</div></div>
+                    <div class="rule-item"><i class="fa-solid fa-floppy-disk"></i><div>Cevaplarınız seçtikçe kaydedilir; sayfayı yenilerseniz kaldığınız yerden devam edersiniz.</div></div>
+                    <div class="rule-item"><i class="fa-solid fa-shield-halved"></i><div>Puanlama ve süre kontrolü sunucuda yapılır. Doğru cevaplar sınav bitene kadar görünmez.</div></div>
+                </div>
+            </div>
+
+            @if (Model.RecentAttempts.Any())
+            {
+                <div class="pub-card">
+                    <div class="pc-head"><span><i class="fa-solid fa-clock-rotate-left me-2 text-primary"></i>Bu sınavdaki son denemelerim</span></div>
+                    <div class="table-responsive">
+                        <table class="table sp-table mb-0">
+                            <thead><tr><th>Tarih</th><th>Puan</th><th>Sonuç</th><th></th></tr></thead>
+                            <tbody>
+                                @foreach (var a in Model.RecentAttempts)
+                                {
+                                    <tr>
+                                        <td>@a.StartedAt.ToString("dd.MM.yyyy HH:mm")</td>
+                                        <td><b>@a.Score</b></td>
+                                        <td>@if (a.IsPassed) { <span class="badge-soft badge-soft-success">Geçti</span> } else { <span class="badge-soft badge-soft-danger">Kaldı</span> }</td>
+                                        <td class="text-end"><a asp-action="Result" asp-route-id="@a.AttemptId" class="btn btn-soft btn-sm">Detay</a></td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            }
+        </div>
+
+        <div class="col-lg-4">
+            <div class="pub-card">
+                <div class="pc-body text-center">
+                    @if (Model.BestScore.HasValue)
+                    {
+                        <div class="small text-muted fw-semibold text-uppercase">Önceki en iyi skorum</div>
+                        <div class="display-5 fw-bold @(Model.BestPassed ? "text-success" : "text-danger")">@Model.BestScore</div>
+                        <div class="small text-muted mb-3">@Model.AttemptCount deneme</div>
+                    }
+                    else
+                    {
+                        <div class="text-muted mb-3"><i class="fa-regular fa-star fa-2x mb-2 d-block opacity-50"></i>Henüz bu sınavı çözmediniz.</div>
+                    }
+
+                    @if (!loggedIn)
+                    {
+                        <a asp-controller="Home" asp-action="Login" asp-route-returnUrl="@Url.Action("Detail", "Quiz", new { id = e.Id })" class="btn btn-primary w-100 mb-2"><i class="fa-solid fa-right-to-bracket me-2"></i>Giriş yap ve başla</a>
+                        <a asp-controller="Home" asp-action="Register" class="btn btn-soft w-100">Hesabın yok mu? Kayıt ol</a>
+                    }
+                    else if (Model.InProgressAttemptId.HasValue)
+                    {
+                        <a asp-action="Take" asp-route-id="@Model.InProgressAttemptId" class="btn btn-warning w-100 fw-bold"><i class="fa-solid fa-forward me-2"></i>Devam eden sınava dön</a>
+                    }
+                    else
+                    {
+                        <form asp-action="Start" asp-route-id="@e.Id" method="post">
+                            <button type="submit" class="btn btn-primary btn-lg w-100"><i class="fa-solid fa-play me-2"></i>Sınava Başla</button>
+                        </form>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

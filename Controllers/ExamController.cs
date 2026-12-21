@@ -5,23 +5,28 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using SinavPro.Models;
 using SinavPro.Repositories;
+using SinavPro.Services;
 using SinavPro.ViewModels;
 
 namespace SinavPro.Controllers
 {
-    [Authorize(Roles = "Admin")]
+    [Authorize(Roles = RoleNames.Admin)]
     public class ExamController : Controller
     {
         private readonly ExamRepository _examRepository;
         private readonly CategoryRepository _categoryRepository;
+        private readonly ExamAttemptRepository _attemptRepository;
+        private readonly AdminNotifier _notifier;
         private readonly IMapper _mapper;
         private readonly INotyfService _notyf;
 
         public ExamController(ExamRepository examRepository, CategoryRepository categoryRepository,
-            IMapper mapper, INotyfService notyf)
+            ExamAttemptRepository attemptRepository, AdminNotifier notifier, IMapper mapper, INotyfService notyf)
         {
             _examRepository = examRepository;
             _categoryRepository = categoryRepository;
+            _attemptRepository = attemptRepository;
+            _notifier = notifier;
             _mapper = mapper;
             _notyf = notyf;
         }
@@ -71,6 +76,7 @@ namespace SinavPro.Controllers
             exam.Created = DateTime.Now;
             exam.Updated = DateTime.Now;
             await _examRepository.AddAsync(exam);
+            await _notifier.ExamChangedAsync("Yeni sınav oluşturuldu", $"\"{exam.Title}\" sınavı eklendi.");
 
             _notyf.Success("Sınav Eklendi. Şimdi sorularını ekleyebilirsiniz.");
             return RedirectToAction("Index", "Question", new { examId = exam.Id });
@@ -107,6 +113,7 @@ namespace SinavPro.Controllers
                 return RedirectToAction("Index");
             }
 
+            var wasPublished = exam.IsPublished;
             exam.Title = model.Title;
             exam.Description = model.Description ?? string.Empty;
             exam.DurationMinutes = model.DurationMinutes;
@@ -116,6 +123,11 @@ namespace SinavPro.Controllers
             exam.CategoryId = model.CategoryId;
             exam.Updated = DateTime.Now;
             await _examRepository.UpdateAsync(exam);
+
+            if (wasPublished != exam.IsPublished)
+                await _notifier.ExamChangedAsync(exam.IsPublished ? "Sınav yayınlandı" : "Sınav taslağa alındı",
+                    $"\"{exam.Title}\" {(exam.IsPublished ? "yayına alındı." : "pasife alındı.")}",
+                    exam.IsPublished ? "fa-solid fa-rocket" : "fa-solid fa-pen", exam.IsPublished ? "#10b981" : "#64748b");
 
             _notyf.Success("Sınav Güncellendi.");
             return RedirectToAction("Index");
@@ -141,6 +153,10 @@ namespace SinavPro.Controllers
 
             exam.IsPublished = !exam.IsPublished;
             await _examRepository.UpdateAsync(exam);
+
+            await _notifier.ExamChangedAsync(exam.IsPublished ? "Sınav yayınlandı" : "Sınav taslağa alındı",
+                $"\"{exam.Title}\" {(exam.IsPublished ? "yayına alındı." : "pasife alındı.")}",
+                exam.IsPublished ? "fa-solid fa-rocket" : "fa-solid fa-pen", exam.IsPublished ? "#10b981" : "#64748b");
 
             return Json(new
             {
@@ -196,6 +212,7 @@ namespace SinavPro.Controllers
             };
 
             await _examRepository.AddAsync(copy);
+            await _notifier.ExamChangedAsync("Sınav kopyalandı", $"\"{copy.Title}\" ({copy.Questions.Count} soru) oluşturuldu.", "fa-regular fa-clone", "#6366f1");
 
             _notyf.Success($"Sınav {copy.Questions.Count} soru ile birlikte kopyalandı.");
             return RedirectToAction("Index");
@@ -211,7 +228,12 @@ namespace SinavPro.Controllers
                 return Json(new { success = false, message = "Sınav bulunamadı." });
 
             var title = exam.Title;
+
+            // Exam -> ExamAttempt ilişkisi Restrict: önce bu sınavın denemeleri (cevaplarıyla) silinir, sonra sınav.
+            await _attemptRepository.DeleteByExamIdAsync(id);
             await _examRepository.DeleteAsync(id);
+
+            await _notifier.ExamChangedAsync("Sınav silindi", $"\"{title}\" sınavı silindi.", "fa-solid fa-trash", "#ef4444");
 
             return Json(new { success = true, message = $"\"{title}\" sınavı silindi." });
         }

@@ -1,10 +1,11 @@
-@using System.Security.Claims
 @{
     var ctrl = ViewContext.RouteData.Values["controller"]?.ToString() ?? "";
+    var act = ViewContext.RouteData.Values["action"]?.ToString() ?? "";
     string A(string c) => string.Equals(ctrl, c, StringComparison.OrdinalIgnoreCase) ? "active" : "";
+    string AA(string c, string a) => string.Equals(ctrl, c, StringComparison.OrdinalIgnoreCase) && string.Equals(act, a, StringComparison.OrdinalIgnoreCase) ? "active" : "";
 
-    var fullName = User.Identity?.Name ?? "Yönetici";
-    var role = User.FindFirst(ClaimTypes.Role)?.Value ?? "Admin";
+    var fullName = User.FindFirst("FullName")?.Value ?? User.Identity?.Name ?? "Yönetici";
+    var photo = User.FindFirst("PhotoUrl")?.Value ?? "no-img.png";
     var initials = string.Concat(fullName.Split(' ', StringSplitOptions.RemoveEmptyEntries).Take(2).Select(p => p[0])).ToUpper();
 }
 <!DOCTYPE html>
@@ -31,18 +32,27 @@
 
         <div class="sp-nav-label">Menü</div>
         <nav class="sp-nav">
-            <a asp-controller="Admin" asp-action="Index" class="@A("Admin")"><i class="fa-solid fa-chart-pie"></i> Dashboard</a>
+            <a asp-controller="Admin" asp-action="Index" class="@AA("Admin", "Index")"><i class="fa-solid fa-chart-pie"></i> Dashboard</a>
             <a asp-controller="Category" asp-action="Index" class="@A("Category")"><i class="fa-solid fa-layer-group"></i> Kategoriler</a>
             <a asp-controller="Exam" asp-action="Index" class="@A("Exam")"><i class="fa-solid fa-file-circle-check"></i> Sınav Yönetimi</a>
             <a asp-controller="Question" asp-action="Index" class="@A("Question")"><i class="fa-solid fa-circle-question"></i> Soru Bankası</a>
+            <a asp-controller="Admin" asp-action="Results" class="@AA("Admin", "Results")"><i class="fa-solid fa-square-poll-vertical"></i> Sınav Sonuçları</a>
+
+            <div class="sp-nav-label mt-2 px-0">Yönetim</div>
+            <a asp-controller="Role" asp-action="Users" class="@(A("Role") != "" && act != "Index" && act != "Create" && act != "Edit" ? "active" : "")"><i class="fa-solid fa-users"></i> Kullanıcılar</a>
+            <a asp-controller="Role" asp-action="Index" class="@(A("Role") != "" && (act == "Index" || act == "Create" || act == "Edit") ? "active" : "")"><i class="fa-solid fa-user-shield"></i> Roller</a>
+
             <div class="sp-nav-label mt-2 px-0">Hesap</div>
             <a asp-controller="Home" asp-action="Index"><i class="fa-solid fa-globe"></i> Siteyi Görüntüle</a>
-            <a asp-controller="Home" asp-action="Logout" class="logout"><i class="fa-solid fa-arrow-right-from-bracket"></i> Çıkış Yap</a>
+            <a asp-controller="Profile" asp-action="Index"><i class="fa-regular fa-circle-user"></i> Profilim</a>
+            <form asp-controller="Home" asp-action="Logout" method="post" class="m-0">
+                <button type="submit" class="logout"><i class="fa-solid fa-arrow-right-from-bracket"></i> Çıkış Yap</button>
+            </form>
         </nav>
 
         <div class="sp-sidebar-foot">
-            <i class="fa-solid fa-shield-halved me-1"></i> Cookie tabanlı oturum<br />
-            <span class="opacity-75">SınavPro v1.0 · Vize Sürümü</span>
+            <i class="fa-solid fa-shield-halved me-1"></i> ASP.NET Core Identity<br />
+            <span class="opacity-75">SınavPro v2.0 · Final Sürümü</span>
         </div>
     </aside>
 
@@ -55,12 +65,26 @@
                     <div class="sub">@DateTime.Now.ToString("dd MMMM yyyy, dddd", new System.Globalization.CultureInfo("tr-TR"))</div>
                 </div>
             </div>
-            <div class="sp-user">
-                <div class="text-end sp-user-meta">
-                    <div class="sp-user-name">@fullName</div>
-                    <div class="sp-user-role"><i class="fa-solid fa-user-shield me-1"></i>@role</div>
+            <div class="d-flex align-items-center gap-3">
+                <span class="hub-online d-none d-md-inline-flex" title="SignalR ile anlık çevrimiçi sayısı">
+                    <i class="fa-solid fa-signal"></i>
+                    <b id="onlineUsers">0</b> kullanıcı · <b id="onlineAdmins">0</b> admin
+                </span>
+                <span class="hub-status hub-connecting" id="hubStatus"><i class="fa-solid fa-circle"></i> <span>Bağlanıyor...</span></span>
+                <div class="sp-user">
+                    <div class="text-end sp-user-meta">
+                        <div class="sp-user-name">@fullName</div>
+                        <div class="sp-user-role"><i class="fa-solid fa-user-shield me-1"></i>@RoleNames.Admin</div>
+                    </div>
+                    @if (photo != "no-img.png")
+                    {
+                        <img src="~/userPhotos/@photo" class="sp-avatar-img" alt="@fullName" />
+                    }
+                    else
+                    {
+                        <div class="sp-avatar">@initials</div>
+                    }
                 </div>
-                <div class="sp-avatar">@initials</div>
             </div>
         </header>
 
@@ -77,6 +101,8 @@
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
     @await Component.InvokeAsync("Notyf")
     <script src="~/js/admin.js" asp-append-version="true"></script>
+    <script src="~/js/signalr.js"></script>
+    <script src="~/js/admin-hub.js" asp-append-version="true"></script>
     @await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>
