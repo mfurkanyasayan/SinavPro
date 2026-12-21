@@ -4,7 +4,7 @@
 
 **Konu:** Online Sınav Portalı (öğrenci numarasının son rakamı: **7**)
 
-📺 Tanıtım videosu: _YouTube linki buraya_
+📺 Tanıtım videosu: [https://youtu.be/6gixVxI_y50](https://youtu.be/6gixVxI_y50)
 
 SınavPro; öğrencilerin süreli çoktan seçmeli sınavları çözüp sonuçlarını takip ettiği, yöneticilerin ise kategori, sınav, soru, rol ve sonuçları canlı bir panelden yönettiği bir web uygulamasıdır.
 
